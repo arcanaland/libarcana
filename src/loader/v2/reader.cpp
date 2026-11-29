@@ -206,6 +206,77 @@ std::vector<product_id> read_product_ids(toml::node_view<toml::node const> const
     return ids;
 }
 
+// Every string-valued key except artwork_complete, sorted by key
+std::vector<rating_descriptor> read_descriptors(toml::table const& system)
+{
+    std::vector<rating_descriptor> descriptors;
+
+    for (auto const& [key, value] : system)
+        if (auto const* const text = value.as_string();
+            text != nullptr && key.str() != "artwork_complete")
+            descriptors.push_back({.key = std::string{key.str()}, .value = text->get()});
+
+    std::ranges::sort(descriptors, {}, &rating_descriptor::key);
+    return descriptors;
+}
+
+oars_rating read_oars(toml::table const& system)
+{
+    static constexpr vocabulary<oars_level, 4> levels{{
+        {"none", oars_level::none},
+        {"mild", oars_level::mild},
+        {"moderate", oars_level::moderate},
+        {"intense", oars_level::intense},
+    }};
+
+    oars_rating rating{.artwork_complete = system["artwork_complete"].value_exact<bool>()};
+
+    for (auto& descriptor : read_descriptors(system))
+    {
+        auto const* const info =
+            std::ranges::find(oars_attributes, descriptor.key, &oars_attribute_info::key);
+        auto const* const level = std::ranges::find(
+            levels, descriptor.value, &std::pair<std::string_view, oars_level>::first
+        );
+
+        if (info != oars_attributes.end() && level != levels.end())
+            rating.*info->member = level->second;
+        else
+            rating.untyped.push_back(std::move(descriptor));
+    }
+
+    return rating;
+}
+
+// A content_rating table as declared, at any of the sites that carry one
+content_ratings read_content_rating(toml::node_view<toml::node const> const& node)
+{
+    content_ratings ratings;
+
+    auto const* const systems = node.as_table();
+    if (systems == nullptr)
+        return ratings;
+
+    for (auto const& [name, value] : *systems)
+    {
+        auto const* const system = value.as_table();
+        if (system == nullptr)
+            continue;
+
+        if (name.str() == "oars-1.1")
+            ratings.oars = read_oars(*system);
+        else
+            ratings.other.push_back({
+                .name = std::string{name.str()},
+                .artwork_complete = (*system)["artwork_complete"].value_exact<bool>(),
+                .descriptors = read_descriptors(*system),
+            });
+    }
+
+    std::ranges::sort(ratings.other, {}, &content_rating_system::name);
+    return ratings;
+}
+
 std::optional<string_terms> read_string_terms(toml::node_view<toml::node const> const& node)
 {
     if (!node.is_table())
@@ -262,6 +333,7 @@ void read_artwork(toml::node_view<toml::node const> const& entry, artwork_declar
     declared.inscription = read_inscription(entry["inscription"]);
     declared.artwork_language = get_string_array(entry["artwork_language"]);
     declared.image = get_string(entry["image"]);
+    declared.content_rating = read_content_rating(entry["content_rating"]);
 }
 
 // an artwork that declares no term for a system takes the term of the artwork it sits under
@@ -467,6 +539,7 @@ void reader::read_metadata()
     metadata.derivation = read_sharing_terms(deck_table["derivation"]);
     metadata.published_date = get_string(deck_table["published_date"]);
     metadata.product_ids = read_product_ids(deck_table["product_ids"]);
+    metadata.content_rating = read_content_rating(deck_table["content_rating"]);
     metadata.links = read_links(deck_table["links"]);
 
     deck_.strings = read_string_terms(table()["strings"]);
@@ -832,6 +905,7 @@ void reader::read_card_backs()
         declaration.artwork_language = get_string_array(entry["artwork_language"]);
         declaration.reversible = entry["reversible"].value_exact<bool>();
         declaration.image = get_string(entry["image"]);
+        declaration.content_rating = read_content_rating(entry["content_rating"]);
 
         if (declaration.image)
         {

@@ -426,6 +426,20 @@ TEST_CASE("a 1.0 deck reports an artist but no identifier", "[deck]")
     CHECK_FALSE(result->metadata().identifier.has_value());
 }
 
+TEST_CASE("a 1.0 deck declares no content rating anywhere", "[deck]")
+{
+    auto const result = load_deck(fixture("v1-artist-deck"));
+    REQUIRE(result.has_value());
+
+    CHECK(result->metadata().content_rating.empty());
+    for (auto const& c : result->cards())
+    {
+        CHECK(c.declared.content_rating.empty());
+        for (auto const& v : c.variants) CHECK(v.declared.content_rating.empty());
+    }
+    for (auto const& back : result->card_backs()) CHECK(back.declaration.content_rating.empty());
+}
+
 TEST_CASE("a 1.0 deck reads alt text from its group tables", "[deck]")
 {
     auto const result = load_deck(fixture("v1-alt-text-deck"));

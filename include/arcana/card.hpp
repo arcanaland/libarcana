@@ -5,6 +5,7 @@
 
 #include <arcana/error.hpp>
 
+#include <array>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -134,6 +135,255 @@ struct origin_term
     friend bool operator==(origin_term const&, origin_term const&) = default;
 };
 
+// An OARS 1.1 descriptor value, least to most
+enum class oars_level : std::uint8_t
+{
+    none,
+    mild,
+    moderate,
+    intense,
+};
+
+// The twenty-three OARS 1.1 attributes, named as their manifest keys
+enum class oars_attribute : std::uint8_t
+{
+    sex_nudity,
+    sex_themes,
+    violence_cartoon,
+    violence_fantasy,
+    violence_realistic,
+    violence_bloodshed,
+    violence_desecration,
+    violence_slavery,
+    violence_sexual,
+    drugs_alcohol,
+    drugs_narcotics,
+    drugs_tobacco,
+    language_profanity,
+    language_humor,
+    language_discrimination,
+    money_advertising,
+    money_gambling,
+    money_purchasing,
+    social_chat,
+    social_audio,
+    social_contacts,
+    social_info,
+    social_location,
+};
+
+// One descriptor as written
+struct rating_descriptor
+{
+    std::string key;
+    std::string value;
+
+    friend bool operator==(rating_descriptor const&, rating_descriptor const&) = default;
+};
+
+// An "oars-1.1" table as declared
+//
+// nullopt on an attribute means omitted or not one of the four levels, never
+// none: what an omission means depends on where it is written
+struct oars_rating
+{
+    std::optional<bool> artwork_complete;
+
+    std::optional<oars_level> sex_nudity;
+    std::optional<oars_level> sex_themes;
+    std::optional<oars_level> violence_cartoon;
+    std::optional<oars_level> violence_fantasy;
+    std::optional<oars_level> violence_realistic;
+    std::optional<oars_level> violence_bloodshed;
+    std::optional<oars_level> violence_desecration;
+    std::optional<oars_level> violence_slavery;
+    std::optional<oars_level> violence_sexual;
+    std::optional<oars_level> drugs_alcohol;
+    std::optional<oars_level> drugs_narcotics;
+    std::optional<oars_level> drugs_tobacco;
+    std::optional<oars_level> language_profanity;
+    std::optional<oars_level> language_humor;
+    std::optional<oars_level> language_discrimination;
+    std::optional<oars_level> money_advertising;
+    std::optional<oars_level> money_gambling;
+    std::optional<oars_level> money_purchasing;
+    std::optional<oars_level> social_chat;
+    std::optional<oars_level> social_audio;
+    std::optional<oars_level> social_contacts;
+    std::optional<oars_level> social_info;
+    std::optional<oars_level> social_location;
+
+    // String descriptors that are not an attribute set above, sorted by key
+    std::vector<rating_descriptor> untyped;
+
+    [[nodiscard]] std::optional<oars_level> operator[](oars_attribute attribute) const noexcept;
+
+    friend bool operator==(oars_rating const&, oars_rating const&) = default;
+};
+
+// A rating system other than OARS 1.1, as declared
+struct content_rating_system
+{
+    // As written
+    std::string name;
+
+    std::optional<bool> artwork_complete;
+
+    // Sorted by key
+    std::vector<rating_descriptor> descriptors;
+
+    friend bool operator==(content_rating_system const&, content_rating_system const&) = default;
+};
+
+// A content_rating table as declared
+struct content_ratings
+{
+    std::optional<oars_rating> oars;
+
+    // Sorted by name
+    std::vector<content_rating_system> other;
+
+    // True where nothing is declared
+    [[nodiscard]] bool empty() const noexcept;
+
+    friend bool operator==(content_ratings const&, content_ratings const&) = default;
+};
+
+struct oars_attribute_info
+{
+    oars_attribute attribute;
+
+    // The manifest key
+    std::string_view key;
+
+    // The OARS attribute id
+    std::string_view oars_id;
+
+    // False for the seven attributes that describe app capabilities
+    bool applies_to_decks;
+
+    std::optional<oars_level> oars_rating::* member;
+};
+
+// Row i describes oars_attribute(i)
+inline constexpr std::array<oars_attribute_info, 23> oars_attributes{{
+    {.attribute = oars_attribute::sex_nudity,
+     .key = "sex_nudity",
+     .oars_id = "sex-nudity",
+     .applies_to_decks = true,
+     .member = &oars_rating::sex_nudity},
+    {.attribute = oars_attribute::sex_themes,
+     .key = "sex_themes",
+     .oars_id = "sex-themes",
+     .applies_to_decks = true,
+     .member = &oars_rating::sex_themes},
+    {.attribute = oars_attribute::violence_cartoon,
+     .key = "violence_cartoon",
+     .oars_id = "violence-cartoon",
+     .applies_to_decks = true,
+     .member = &oars_rating::violence_cartoon},
+    {.attribute = oars_attribute::violence_fantasy,
+     .key = "violence_fantasy",
+     .oars_id = "violence-fantasy",
+     .applies_to_decks = true,
+     .member = &oars_rating::violence_fantasy},
+    {.attribute = oars_attribute::violence_realistic,
+     .key = "violence_realistic",
+     .oars_id = "violence-realistic",
+     .applies_to_decks = true,
+     .member = &oars_rating::violence_realistic},
+    {.attribute = oars_attribute::violence_bloodshed,
+     .key = "violence_bloodshed",
+     .oars_id = "violence-bloodshed",
+     .applies_to_decks = true,
+     .member = &oars_rating::violence_bloodshed},
+    {.attribute = oars_attribute::violence_desecration,
+     .key = "violence_desecration",
+     .oars_id = "violence-desecration",
+     .applies_to_decks = true,
+     .member = &oars_rating::violence_desecration},
+    {.attribute = oars_attribute::violence_slavery,
+     .key = "violence_slavery",
+     .oars_id = "violence-slavery",
+     .applies_to_decks = true,
+     .member = &oars_rating::violence_slavery},
+    {.attribute = oars_attribute::violence_sexual,
+     .key = "violence_sexual",
+     .oars_id = "violence-sexual",
+     .applies_to_decks = true,
+     .member = &oars_rating::violence_sexual},
+    {.attribute = oars_attribute::drugs_alcohol,
+     .key = "drugs_alcohol",
+     .oars_id = "drugs-alcohol",
+     .applies_to_decks = true,
+     .member = &oars_rating::drugs_alcohol},
+    {.attribute = oars_attribute::drugs_narcotics,
+     .key = "drugs_narcotics",
+     .oars_id = "drugs-narcotics",
+     .applies_to_decks = true,
+     .member = &oars_rating::drugs_narcotics},
+    {.attribute = oars_attribute::drugs_tobacco,
+     .key = "drugs_tobacco",
+     .oars_id = "drugs-tobacco",
+     .applies_to_decks = true,
+     .member = &oars_rating::drugs_tobacco},
+    {.attribute = oars_attribute::language_profanity,
+     .key = "language_profanity",
+     .oars_id = "language-profanity",
+     .applies_to_decks = true,
+     .member = &oars_rating::language_profanity},
+    {.attribute = oars_attribute::language_humor,
+     .key = "language_humor",
+     .oars_id = "language-humor",
+     .applies_to_decks = true,
+     .member = &oars_rating::language_humor},
+    {.attribute = oars_attribute::language_discrimination,
+     .key = "language_discrimination",
+     .oars_id = "language-discrimination",
+     .applies_to_decks = true,
+     .member = &oars_rating::language_discrimination},
+    {.attribute = oars_attribute::money_advertising,
+     .key = "money_advertising",
+     .oars_id = "money-advertising",
+     .applies_to_decks = false,
+     .member = &oars_rating::money_advertising},
+    {.attribute = oars_attribute::money_gambling,
+     .key = "money_gambling",
+     .oars_id = "money-gambling",
+     .applies_to_decks = true,
+     .member = &oars_rating::money_gambling},
+    {.attribute = oars_attribute::money_purchasing,
+     .key = "money_purchasing",
+     .oars_id = "money-purchasing",
+     .applies_to_decks = false,
+     .member = &oars_rating::money_purchasing},
+    {.attribute = oars_attribute::social_chat,
+     .key = "social_chat",
+     .oars_id = "social-chat",
+     .applies_to_decks = false,
+     .member = &oars_rating::social_chat},
+    {.attribute = oars_attribute::social_audio,
+     .key = "social_audio",
+     .oars_id = "social-audio",
+     .applies_to_decks = false,
+     .member = &oars_rating::social_audio},
+    {.attribute = oars_attribute::social_contacts,
+     .key = "social_contacts",
+     .oars_id = "social-contacts",
+     .applies_to_decks = false,
+     .member = &oars_rating::social_contacts},
+    {.attribute = oars_attribute::social_info,
+     .key = "social_info",
+     .oars_id = "social-info",
+     .applies_to_decks = false,
+     .member = &oars_rating::social_info},
+    {.attribute = oars_attribute::social_location,
+     .key = "social_location",
+     .oars_id = "social-location",
+     .applies_to_decks = false,
+     .member = &oars_rating::social_location},
+}};
+
 // Where a supplied name came from
 enum class name_source : std::uint8_t
 {
@@ -186,6 +436,8 @@ struct artwork_declaration
     std::vector<std::string> artwork_language;
 
     std::optional<std::string> image;
+
+    content_ratings content_rating;
 
     friend bool operator==(artwork_declaration const&, artwork_declaration const&) = default;
 };

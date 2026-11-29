@@ -388,4 +388,52 @@ std::optional<card_image> card::best_ansi_for_lines(
     return best_of_kind(images_for_variant(variant_key), image_kind::ansi, target_lines);
 }
 
+namespace
+{
+
+// The attributes that describe app capabilities, not content
+constexpr std::size_t oars_capability_count = 7;
+
+constexpr bool oars_table_is_well_formed()
+{
+    std::size_t capabilities = 0;
+
+    for (std::size_t i = 0; i < oars_attributes.size(); ++i)
+    {
+        auto const& info = oars_attributes[i];
+
+        if (info.attribute != static_cast<oars_attribute>(i))
+            return false;
+
+        if (info.key.size() != info.oars_id.size())
+            return false;
+
+        for (std::size_t at = 0; at < info.key.size(); ++at)
+            if (info.oars_id[at] != (info.key[at] == '_' ? '-' : info.key[at]))
+                return false;
+
+        if (!info.applies_to_decks)
+            ++capabilities;
+    }
+
+    return capabilities == oars_capability_count;
+}
+
+static_assert(
+    oars_attributes.size() == static_cast<std::size_t>(oars_attribute::social_location) + 1
+);
+static_assert(oars_table_is_well_formed());
+
+}  // namespace
+
+std::optional<oars_level> oars_rating::operator[](oars_attribute attribute) const noexcept
+{
+    return this->*oars_attributes[static_cast<std::size_t>(attribute)].member;
+}
+
+bool content_ratings::empty() const noexcept
+{
+    return !oars && other.empty();
+}
+
 }  // namespace arcana

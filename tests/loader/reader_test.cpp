@@ -12,6 +12,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -2197,5 +2199,175 @@ origin = { "iptc-dst" = "compositeWithTrainedAlgorithmicMedia" }
 
         CHECK(bare.metadata().origin.empty());
         CHECK(card_at(bare, "major_arcana.00").origin.empty());
+    }
+}
+
+TEST_CASE("content_rating is kept as declared", "[loader][v2][content-rating]")
+{
+    using arcana::oars_level;
+
+    auto const deck_rating = [](std::string_view manifest)
+    { return load(make_deck(manifest)).metadata().content_rating; };
+
+    SECTION("an absent table and an empty one declare nothing")
+    {
+        CHECK(deck_rating("").empty());
+        CHECK(deck_rating("content_rating = {}").empty());
+    }
+
+    SECTION("an empty oars-1.1 table is engaged with nothing set")
+    {
+        auto const rating = deck_rating(R"(content_rating = { "oars-1.1" = {} })");
+
+        CHECK_FALSE(rating.empty());
+        REQUIRE(rating.oars.has_value());
+        CHECK(*rating.oars == arcana::oars_rating{});
+        CHECK(rating.other.empty());
+    }
+
+    SECTION("all four levels are typed")
+    {
+        auto const rating = deck_rating(R"(
+[deck.content_rating."oars-1.1"]
+artwork_complete = false
+sex_nudity = "none"
+violence_fantasy = "mild"
+drugs_alcohol = "moderate"
+social_chat = "intense"
+)");
+
+        REQUIRE(rating.oars.has_value());
+        auto const& oars = *rating.oars;
+        CHECK(oars.artwork_complete == false);
+        CHECK(oars.sex_nudity == oars_level::none);
+        CHECK(oars.violence_fantasy == oars_level::mild);
+        CHECK(oars.drugs_alcohol == oars_level::moderate);
+        CHECK(oars.social_chat == oars_level::intense);
+        CHECK(oars[arcana::oars_attribute::drugs_alcohol] == oars_level::moderate);
+        CHECK(oars.untyped.empty());
+
+        std::size_t set = 0;
+        for (auto const& info : arcana::oars_attributes)
+        {
+            CHECK(oars[info.attribute] == oars.*info.member);
+            if (oars[info.attribute])
+                ++set;
+        }
+        CHECK(set == 4);
+    }
+
+    SECTION("what is not an attribute at a level is untyped, sorted")
+    {
+        auto const rating = deck_rating(R"(
+[deck.content_rating."oars-1.1"]
+violence_realistic = "Mild"
+x_spiders = "mild"
+language_humor = ""
+)");
+
+        REQUIRE(rating.oars.has_value());
+        CHECK_FALSE(rating.oars->violence_realistic.has_value());
+        CHECK_FALSE(rating.oars->language_humor.has_value());
+        CHECK(
+            rating.oars->untyped == std::vector<arcana::rating_descriptor>{
+                                        {.key = "language_humor", .value = ""},
+                                        {.key = "violence_realistic", .value = "Mild"},
+                                        {.key = "x_spiders", .value = "mild"},
+                                    }
+        );
+    }
+
+    SECTION("a non-string descriptor and a non-bool artwork_complete are dropped")
+    {
+        auto const rating = deck_rating(R"(
+[deck.content_rating."oars-1.1"]
+artwork_complete = "yes"
+sex_nudity = 1
+)");
+
+        REQUIRE(rating.oars.has_value());
+        CHECK(*rating.oars == arcana::oars_rating{});
+    }
+
+    SECTION("a system that is not a table is dropped")
+    {
+        auto const rating = deck_rating(R"(content_rating = { "oars-1.1" = "mild" })");
+
+        CHECK_FALSE(rating.oars.has_value());
+        CHECK(rating.empty());
+    }
+
+    SECTION("other systems are generic and sorted by name")
+    {
+        auto const rating = deck_rating(R"(
+[deck.content_rating."x-zeta"]
+gore = "high"
+
+[deck.content_rating."x-alpha"]
+artwork_complete = true
+nudity = "some"
+blood = "none"
+)");
+
+        CHECK_FALSE(rating.oars.has_value());
+        CHECK(
+            rating.other ==
+            std::vector<arcana::content_rating_system>{
+                {.name = "x-alpha",
+                 .artwork_complete = true,
+                 .descriptors =
+                     {{.key = "blood", .value = "none"}, {.key = "nudity", .value = "some"}}},
+                {.name = "x-zeta",
+                 .artwork_complete = std::nullopt,
+                 .descriptors = {{.key = "gore", .value = "high"}}},
+            }
+        );
+    }
+
+    SECTION("each artwork reads its own entry and inherits nothing")
+    {
+        auto dir = make_deck(R"(
+[deck.content_rating."oars-1.1"]
+artwork_complete = true
+
+[cards."major_arcana.06".content_rating."oars-1.1"]
+sex_nudity = "mild"
+
+[cards."major_arcana.06:nude".content_rating."oars-1.1"]
+sex_nudity = "moderate"
+
+[cards."major_arcana.16".content_rating."oars-1.1"]
+violence_fantasy = "mild"
+
+[card_backs.designs.classic]
+image = "backs/classic.png"
+content_rating = { "oars-1.1" = { sex_nudity = "mild" } }
+)");
+        dir.write("scalable/major_arcana/06.nude.svg", "<svg/>");
+        dir.write("scalable/major_arcana/16.svg", "<svg/>");
+        dir.write("scalable/major_arcana/16.night.svg", "<svg/>");
+        dir.write("backs/classic.png", "png");
+
+        auto const deck = load(dir);
+
+        auto const& lovers = card_at(deck, "major_arcana.06");
+        REQUIRE(lovers.declared.content_rating.oars.has_value());
+        CHECK(lovers.declared.content_rating.oars->sex_nudity == oars_level::mild);
+
+        auto const& nude = variant_at(lovers, "nude").declared.content_rating;
+        REQUIRE(nude.oars.has_value());
+        CHECK(nude.oars->sex_nudity == oars_level::moderate);
+
+        auto const& tower = card_at(deck, "major_arcana.16");
+        REQUIRE(tower.declared.content_rating.oars.has_value());
+        CHECK(variant_at(tower, "night").declared.content_rating.empty());
+
+        CHECK(card_at(deck, "major_arcana.00").declared.content_rating.empty());
+
+        REQUIRE(deck.card_backs().size() == 1);
+        auto const& back = deck.card_backs().front().declaration.content_rating;
+        REQUIRE(back.oars.has_value());
+        CHECK(back.oars->sex_nudity == oars_level::mild);
+        CHECK_FALSE(back.oars->artwork_complete.has_value());
     }
 }
