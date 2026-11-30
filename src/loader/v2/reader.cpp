@@ -248,7 +248,7 @@ oars_rating read_oars(toml::table const& system)
     return rating;
 }
 
-// A content_rating table as declared, at any of the sites that carry one
+// A content_rating table as declared
 content_ratings read_content_rating(toml::node_view<toml::node const> const& node)
 {
     content_ratings ratings;

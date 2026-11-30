@@ -135,7 +135,7 @@ struct origin_term
     friend bool operator==(origin_term const&, origin_term const&) = default;
 };
 
-// An OARS 1.1 descriptor value, least to most
+// OARS 1.1 descriptor values in order
 enum class oars_level : std::uint8_t
 {
     none,
@@ -144,7 +144,7 @@ enum class oars_level : std::uint8_t
     intense,
 };
 
-// The twenty-three OARS 1.1 attributes, named as their manifest keys
+// full list of OARS 1.1 attributes
 enum class oars_attribute : std::uint8_t
 {
     sex_nudity,
@@ -172,7 +172,7 @@ enum class oars_attribute : std::uint8_t
     social_location,
 };
 
-// One descriptor as written
+// A content rating descriptor as written
 struct rating_descriptor
 {
     std::string key;
@@ -181,14 +181,12 @@ struct rating_descriptor
     friend bool operator==(rating_descriptor const&, rating_descriptor const&) = default;
 };
 
-// An "oars-1.1" table as declared
-//
-// nullopt on an attribute means omitted or not one of the four levels, never
-// none: what an omission means depends on where it is written
+// An OARS 1.1 rating
 struct oars_rating
 {
     std::optional<bool> artwork_complete;
 
+    // nullopt on attributes mean omitted or not one of the four levels
     std::optional<oars_level> sex_nudity;
     std::optional<oars_level> sex_themes;
     std::optional<oars_level> violence_cartoon;
@@ -213,7 +211,7 @@ struct oars_rating
     std::optional<oars_level> social_info;
     std::optional<oars_level> social_location;
 
-    // String descriptors that are not an attribute set above, sorted by key
+    // String descriptors that are not an attribute set above
     std::vector<rating_descriptor> untyped;
 
     [[nodiscard]] std::optional<oars_level> operator[](oars_attribute attribute) const noexcept;
@@ -221,15 +219,11 @@ struct oars_rating
     friend bool operator==(oars_rating const&, oars_rating const&) = default;
 };
 
-// A rating system other than OARS 1.1, as declared
+// A rating system other than OARS 1.1
 struct content_rating_system
 {
-    // As written
     std::string name;
-
     std::optional<bool> artwork_complete;
-
-    // Sorted by key
     std::vector<rating_descriptor> descriptors;
 
     friend bool operator==(content_rating_system const&, content_rating_system const&) = default;
@@ -240,7 +234,6 @@ struct content_ratings
 {
     std::optional<oars_rating> oars;
 
-    // Sorted by name
     std::vector<content_rating_system> other;
 
     // True where nothing is declared
@@ -259,7 +252,7 @@ struct oars_attribute_info
     // The OARS attribute id
     std::string_view oars_id;
 
-    // False for the seven attributes that describe app capabilities
+    // False for app capabilities instead of art
     bool applies_to_decks;
 
     std::optional<oars_level> oars_rating::* member;
