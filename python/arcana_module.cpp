@@ -275,6 +275,63 @@ NB_MODULE(_core, m)  // NOLINT
             { return "<origin_term " + self.system + "=" + self.term + ">"; }
         );
 
+    nb::enum_<oars_level>(m, "oars_level", nb::is_arithmetic())
+        .value("none", oars_level::none)
+        .value("mild", oars_level::mild)
+        .value("moderate", oars_level::moderate)
+        .value("intense", oars_level::intense);
+
+    nb::enum_<oars_attribute> attribute_enum(m, "oars_attribute");
+    for (auto const& info : oars_attributes) attribute_enum.value(info.key.data(), info.attribute);
+
+    nb::class_<rating_descriptor>(m, "rating_descriptor")
+        .def(nb::init<>())
+        .def_rw("key", &rating_descriptor::key)
+        .def_rw("value", &rating_descriptor::value)
+        .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
+
+    nb::class_<oars_rating> oars(m, "oars_rating");
+    oars.def(nb::init<>()).def_rw("artwork_complete", &oars_rating::artwork_complete);
+    for (auto const& info : oars_attributes) oars.def_rw(info.key.data(), info.member);
+    oars.def_rw("untyped", &oars_rating::untyped)
+        .def("__getitem__", &oars_rating::operator[], nb::arg("attribute"))
+        .def(
+            "items",
+            [](oars_rating const& self)
+            {
+                nb::list items;
+                for (auto const& info : oars_attributes)
+                    items.append(nb::make_tuple(info.attribute, self.*info.member));
+                return items;
+            }
+        )
+        .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
+
+    nb::class_<content_rating_system>(m, "content_rating_system")
+        .def(nb::init<>())
+        .def_rw("name", &content_rating_system::name)
+        .def_rw("artwork_complete", &content_rating_system::artwork_complete)
+        .def_rw("descriptors", &content_rating_system::descriptors)
+        .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
+
+    nb::class_<content_ratings>(m, "content_ratings")
+        .def(nb::init<>())
+        .def_rw("oars", &content_ratings::oars)
+        .def_rw("other", &content_ratings::other)
+        .def("__bool__", [](content_ratings const& self) { return !self.empty(); })
+        .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
+
+    nb::class_<oars_attribute_info>(m, "oars_attribute_info")
+        .def_ro("attribute", &oars_attribute_info::attribute)
+        .def_ro("key", &oars_attribute_info::key)
+        .def_ro("oars_id", &oars_attribute_info::oars_id)
+        .def_ro("applies_to_decks", &oars_attribute_info::applies_to_decks);
+
+    nb::list attribute_rows;
+    for (auto const& info : oars_attributes)
+        attribute_rows.append(nb::cast(info, nb::rv_policy::copy));
+    m.attr("oars_attributes") = nb::tuple(attribute_rows);
+
     nb::class_<supplied_name>(m, "supplied_name")
         .def(nb::init<>())
         .def_rw("text", &supplied_name::text)
@@ -294,6 +351,7 @@ NB_MODULE(_core, m)  // NOLINT
         .def_rw("inscription", &artwork_declaration::inscription)
         .def_rw("artwork_language", &artwork_declaration::artwork_language)
         .def_rw("image", &artwork_declaration::image)
+        .def_rw("content_rating", &artwork_declaration::content_rating)
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
     // Inherits artwork_declaration's members rather than rebinding them
@@ -405,6 +463,7 @@ NB_MODULE(_core, m)  // NOLINT
         .def_rw("artwork_language", &card_back_declaration::artwork_language)
         .def_rw("reversible", &card_back_declaration::reversible)
         .def_rw("image", &card_back_declaration::image)
+        .def_rw("content_rating", &card_back_declaration::content_rating)
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
     nb::class_<card_back_design>(m, "card_back_design")
@@ -490,6 +549,7 @@ NB_MODULE(_core, m)  // NOLINT
         .def_rw("derivation", &deck_metadata::derivation)
         .def_rw("published_date", &deck_metadata::published_date)
         .def_rw("product_ids", &deck_metadata::product_ids)
+        .def_rw("content_rating", &deck_metadata::content_rating)
         .def_rw("links", &deck_metadata::links)
         // Populated only for a 1.0 deck; 2.0 states neither
         .def_rw("created_date", &deck_metadata::created_date)

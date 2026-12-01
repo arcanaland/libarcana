@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -169,4 +170,49 @@ TEST_CASE(
     REQUIRE(related.size() == 1);
     CHECK(related[0].rel == arcana::deck_rel::pattern);
     CHECK(related[0].target == "land.arcana/pattern/rider-waite-smith");
+}
+
+TEST_CASE(
+    "the corpus' content ratings are kept as declared",
+    "[loader][v2][content-rating][reference-decks]"
+)
+{
+    std::string const dir = REFERENCE_DECKS_DIR;
+    if (dir.empty())
+        SKIP("configured with ARCANA_FETCH_REFERENCE_DECKS=OFF");
+
+    SECTION("ascii-tarot declares a reviewed deck with nothing to describe")
+    {
+        auto const loaded = arcana::load_deck(std::filesystem::path{dir} / "ascii-tarot");
+        REQUIRE(loaded.has_value());
+
+        auto const& rating = loaded->metadata().content_rating;
+        CHECK_FALSE(rating.empty());
+        CHECK(rating.other.empty());
+        REQUIRE(rating.oars.has_value());
+        CHECK(rating.oars->artwork_complete == true);
+        CHECK(rating.oars->untyped.empty());
+        for (auto const& info : arcana::oars_attributes)
+            CHECK_FALSE((*rating.oars)[info.attribute].has_value());
+    }
+
+    SECTION("marseille declares two mild descriptors")
+    {
+        auto const loaded = arcana::load_deck(std::filesystem::path{dir} / "marseille");
+        REQUIRE(loaded.has_value());
+
+        auto const& rating = loaded->metadata().content_rating;
+        REQUIRE(rating.oars.has_value());
+        CHECK_FALSE(rating.oars->artwork_complete.has_value());
+
+        for (auto const& info : arcana::oars_attributes)
+        {
+            auto const mild = info.attribute == arcana::oars_attribute::sex_nudity ||
+                              info.attribute == arcana::oars_attribute::violence_cartoon;
+            CHECK(
+                (*rating.oars)[info.attribute] ==
+                (mild ? std::optional{arcana::oars_level::mild} : std::nullopt)
+            );
+        }
+    }
 }

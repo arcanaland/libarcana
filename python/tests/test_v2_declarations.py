@@ -176,6 +176,8 @@ def test_every_enumerator_is_bound() -> None:
         arcana.relation_recognition: ["advisory", "recognized"],
         arcana.product_scheme: ["isbn", "gtin", "publisher_sku", "other"],
         arcana.name_source: ["unstated", "booklet", "packaging", "publisher", "packager", "other"],
+        arcana.oars_level: ["none", "mild", "moderate", "intense"],
+        arcana.oars_attribute: [info.key for info in arcana.oars_attributes],
     }
 
     for enum, names in expected.items():
@@ -445,3 +447,132 @@ def test_a_1_0_deck_gives_every_new_member_its_default(alt_root: Path) -> None:
     assert all(s.declared.name is None for s in deck.suits)
     assert all(c.declared == arcana.card_declaration() for c in deck.cards)
     assert all(b.declaration == arcana.card_back_declaration() for b in deck.card_backs)
+
+
+# --- content_rating -----------------------------------------------------------
+
+
+def rights_row(cr: arcana.content_ratings) -> str:
+    if cr.oars is None:
+        return "Not declared"
+    if all(level is None for _, level in cr.oars.items()):
+        return "Reviewed, nothing to describe"
+    return ", ".join(f"{a.name}: {level.name}" for a, level in cr.oars.items() if level is not None)
+
+
+def rating_of(tmp_path: Path, manifest: str) -> arcana.content_ratings:
+    return arcana.load_deck(write_v2_deck(tmp_path, manifest=manifest)).metadata.content_rating
+
+
+def test_the_rights_row_has_three_arms(tmp_path: Path) -> None:
+    assert rights_row(rating_of(tmp_path / "absent", "")) == "Not declared"
+    assert (
+        rights_row(rating_of(tmp_path / "reviewed", 'content_rating = { "oars-1.1" = { artwork_complete = true } }'))
+        == "Reviewed, nothing to describe"
+    )
+    assert (
+        rights_row(
+            rating_of(
+                tmp_path / "rated",
+                """
+[deck.content_rating."oars-1.1"]
+violence_cartoon = "mild"
+sex_nudity = "moderate"
+""",
+            )
+        )
+        == "sex_nudity: moderate, violence_cartoon: mild"
+    )
+
+
+def test_the_library_filter_orders_levels(tmp_path: Path) -> None:
+    cr = rating_of(tmp_path, '[deck.content_rating."oars-1.1"]\nsex_nudity = "moderate"')
+
+    hide = cr.oars is not None and cr.oars.sex_nudity is not None and cr.oars.sex_nudity > arcana.oars_level.mild
+    assert hide
+    assert arcana.oars_level.none < arcana.oars_level.mild < arcana.oars_level.intense
+
+
+def test_oars_rating_lookups_agree(tmp_path: Path) -> None:
+    cr = rating_of(
+        tmp_path,
+        """
+[deck.content_rating."oars-1.1"]
+artwork_complete = false
+drugs_alcohol = "intense"
+x_spiders = "mild"
+
+[deck.content_rating."x-other"]
+gore = "high"
+""",
+    )
+    oars = cr.oars
+    assert oars is not None
+    assert oars.artwork_complete is False
+    assert oars[arcana.oars_attribute.drugs_alcohol] == oars.drugs_alcohol == arcana.oars_level.intense
+    assert oars[arcana.oars_attribute.sex_nudity] is None
+    assert [(d.key, d.value) for d in oars.untyped] == [("x_spiders", "mild")]
+
+    items = oars.items()
+    assert len(items) == 23
+    assert [a for a, _ in items] == [info.attribute for info in arcana.oars_attributes]
+    for attribute, level in items:
+        assert oars[attribute] == level == getattr(oars, attribute.name)
+
+    assert [s.name for s in cr.other] == ["x-other"]
+    assert cr.other[0].artwork_complete is None
+    assert [(d.key, d.value) for d in cr.other[0].descriptors] == [("gore", "high")]
+
+
+def test_the_attribute_table() -> None:
+    table = arcana.oars_attributes
+    assert isinstance(table, tuple)
+    assert len(table) == 23
+    for i, info in enumerate(table):
+        assert info.attribute.value == i
+        assert info.attribute.name == info.key
+        assert info.oars_id == info.key.replace("_", "-")
+    assert {info.key for info in table if not info.applies_to_decks} == {
+        "social_chat",
+        "social_audio",
+        "social_contacts",
+        "social_info",
+        "social_location",
+        "money_purchasing",
+        "money_advertising",
+    }
+
+
+def test_content_ratings_is_falsy_when_nothing_is_declared(tmp_path: Path) -> None:
+    assert not rating_of(tmp_path / "absent", "")
+    assert not arcana.content_ratings()
+    assert rating_of(tmp_path / "empty-oars", 'content_rating = { "oars-1.1" = {} }')
+
+
+def test_artwork_and_back_ratings_reach_python(tmp_path: Path) -> None:
+    deck = arcana.load_deck(
+        write_v2_deck(
+            tmp_path,
+            manifest="""
+[cards."major_arcana.06".content_rating."oars-1.1"]
+sex_nudity = "mild"
+
+[cards."major_arcana.06:nude".content_rating."oars-1.1"]
+sex_nudity = "moderate"
+
+[card_backs.designs.classic]
+image = "backs/classic.png"
+content_rating = { "x-other" = { gore = "none" } }
+""",
+            files={"scalable/major_arcana/06.nude.svg": "<svg/>", "backs/classic.png": PNG_HEADER},
+        )
+    )
+
+    lovers = next(c for c in deck.cards if c.canonical_id() == "major_arcana.06")
+    assert lovers.declared.content_rating.oars.sex_nudity == arcana.oars_level.mild
+    nude = next(v for v in lovers.variants if v.key == "nude")
+    assert nude.declared.content_rating.oars.sex_nudity == arcana.oars_level.moderate
+
+    (back,) = deck.card_backs
+    assert back.declaration.content_rating.oars is None
+    assert back.declaration.content_rating.other[0].name == "x-other"

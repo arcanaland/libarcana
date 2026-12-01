@@ -200,6 +200,8 @@ struct deck_metadata
     // Sorted by scheme_name
     std::vector<product_id> product_ids;
 
+    content_ratings content_rating;
+
     // In declared order
     std::vector<deck_link> links;
 
@@ -230,6 +232,8 @@ struct card_back_declaration
     std::optional<bool> reversible;
 
     std::optional<std::string> image;
+
+    content_ratings content_rating;
 
     friend bool operator==(card_back_declaration const&, card_back_declaration const&) = default;
 };
