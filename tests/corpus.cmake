@@ -27,6 +27,10 @@ set(ARCANA_SPECIFICATION_V2_TAG
     2d203ddde772a74607c2cc3755e2260be04481fa CACHE STRING
     "Commit of published v2 spec at arcanaland/specifications")
 
+set(ARCANA_SPECIFICATION_ESOTERICA_TAG
+    2561c525e5e3bbdde70881a66576ba4c8e428837 CACHE STRING
+    "Commit of the esoterica spec at arcanaland/specifications")
+
 set(ARCANA_SPECIFICATION_DIR "" CACHE PATH
     "Override to use a local specification checkout")
 
@@ -87,6 +91,13 @@ arcana_declare_corpus(specification_v2
     ENABLED ${ARCANA_FETCH_SPECIFICATION}
     OUT_DIR arcana_specification_v2_dir)
 
+arcana_declare_corpus(specification_esoterica
+    REPO https://github.com/arcanaland/specifications.git
+    TAG ${ARCANA_SPECIFICATION_ESOTERICA_TAG}
+    LOCAL ${ARCANA_SPECIFICATION_DIR}
+    ENABLED ${ARCANA_FETCH_SPECIFICATION}
+    OUT_DIR arcana_specification_esoterica_dir)
+
 set(arcana_specification_v1_file "")
 if(arcana_specification_v1_dir)
     set(arcana_specification_v1_file ${arcana_specification_v1_dir}/DECK.md)
@@ -95,6 +106,11 @@ endif()
 set(arcana_specification_v2_file "")
 if(arcana_specification_v2_dir)
     set(arcana_specification_v2_file ${arcana_specification_v2_dir}/DECK.md)
+endif()
+
+set(arcana_specification_esoterica_file "")
+if(arcana_specification_esoterica_dir)
+    set(arcana_specification_esoterica_file ${arcana_specification_esoterica_dir}/ESOTERICA.md)
 endif()
 
 # arcana_specification_label(<dir> <var>)
@@ -131,7 +147,9 @@ target_compile_definitions(arcana-test-corpus INTERFACE
     REFERENCE_DECKS_DIR="${arcana_reference_decks_dir}"
     SPECIFICATION_V1_FILE="${arcana_specification_v1_file}"
     SPECIFICATION_V2_FILE="${arcana_specification_v2_file}"
+    SPECIFICATION_ESOTERICA_FILE="${arcana_specification_esoterica_file}"
     SPECIFICATION_V1_TAG="${ARCANA_SPECIFICATION_V1_TAG}"
     SPECIFICATION_V2_TAG="${ARCANA_SPECIFICATION_V2_TAG}"
+    SPECIFICATION_ESOTERICA_TAG="${ARCANA_SPECIFICATION_ESOTERICA_TAG}"
     SPECIFICATION_V1_LABEL="${arcana_specification_v1_label}"
     SPECIFICATION_V2_LABEL="${arcana_specification_v2_label}")

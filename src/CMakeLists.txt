@@ -9,6 +9,8 @@ add_subdirectory(bcp47)
 add_subdirectory(uri)
 add_subdirectory(model)
 add_subdirectory(vocab)
+add_subdirectory(card_groups)
+add_subdirectory(seating)
 add_subdirectory(discovery)
 add_subdirectory(loader)
 add_subdirectory(validation)
@@ -54,6 +56,8 @@ arcana_link_internal(
         arcana-uri
         arcana-model
         arcana-vocab
+        arcana-card_groups
+        arcana-seating
         arcana-discovery
         arcana-loader-core
         arcana-loader-v1
