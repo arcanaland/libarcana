@@ -15,7 +15,7 @@
 namespace arcana::data
 {
 
-// The builtin group families whose membership is a function of the deck
+// The builtin group families
 enum class builtin_family : std::uint8_t
 {
     all,
@@ -29,18 +29,18 @@ struct builtin_group
 {
     builtin_family family = builtin_family::all;
 
-    // Empty for all; major/minor, pip/court, or the suit or rank key
+    // major/minor, pip/court, or the suit or rank key
     std::string member;
 
     friend bool operator==(builtin_group const&, builtin_group const&) = default;
 };
 
-// The group a family and member name, or empty where the family does not admit it
+// Parse a builtin group from a string
 [[nodiscard]] std::optional<builtin_group> builtin_group_from(
     std::string_view family, std::string_view member
 );
 
-// Every builtin group a card the deck defines belongs to, starting with all
+// Every builtin group a card belongs to
 [[nodiscard]] std::vector<builtin_group> groups_of(card_id const& id);
 
 // The cards of deck in group, in deck's order
