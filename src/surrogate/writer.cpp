@@ -30,7 +30,7 @@ namespace
 
 namespace fs = std::filesystem;
 
-// The most the rounded weights may sum to, in thousandths
+// The most the rounded weights may sum to in thousandths
 constexpr int max_weight_sum = 1010;
 
 std::unexpected<error> invalid(std::string message)
@@ -56,14 +56,14 @@ bool is_base64(char c) noexcept
            c == '/' || c == '=';
 }
 
-// A weight as the file writes it, and its value in thousandths
+// A weight written in a file
 struct weight_text
 {
     std::string text;
     int thousandths = 0;
 };
 
-// "{:.3f}" is exactly rounded, so this is the same on every platform
+// platform-agnostic serialization
 std::expected<weight_text, error> format_weight(double weight)
 {
     if (!std::isfinite(weight) || weight <= 0.0 || weight > 1.0)
