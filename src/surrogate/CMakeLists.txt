@@ -6,7 +6,7 @@
 arcana_add_internal_library(
     surrogate
     BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_BINARY_DIR}/generated/include
-    HEADERS ${PROJECT_BINARY_DIR}/generated/include/arcana/version.hpp
+    HEADERS writer.hpp ${PROJECT_BINARY_DIR}/generated/include/arcana/version.hpp
     SOURCES surrogate.cpp writer.cpp
 )
 

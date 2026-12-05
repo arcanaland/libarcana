@@ -62,12 +62,6 @@ T unwrap(std::expected<T, error> result)
     return std::move(*result);
 }
 
-void unwrap(std::expected<void, error> const& result)
-{
-    if (!result)
-        raise_deck_error(result.error());
-}
-
 std::string_view severity_name(severity level)
 {
     switch (level)
@@ -305,6 +299,7 @@ NB_MODULE(_core, m)  // NOLINT
         .def_ro("palette", &surrogate_file::palette)
         .def_ro("palette_weights", &surrogate_file::palette_weights)
         .def_ro("thumbhash", &surrogate_file::thumbhash)
+        .def("to_toml", [](surrogate_file const& self) { return unwrap(self.to_toml()); })
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
     m.def(
@@ -313,26 +308,20 @@ NB_MODULE(_core, m)  // NOLINT
     );
 
     m.def(
-        "format_surrogate_file", [](surrogate_file const& surrogate)
-        { return unwrap(format_surrogate_file(surrogate)); }, nb::arg("surrogate")
-    );
-
-    m.def(
-        "write_surrogate_file",
-        [](std::filesystem::path const& path, surrogate_file const& surrogate)
-        { unwrap(write_surrogate_file(path, surrogate)); }, nb::arg("path"), nb::arg("surrogate")
-    );
-
-    // Shape: std::filesystem::path, relative to the deck root
-    m.def(
-        "surrogate_path", [](card_id const& id, std::optional<std::string_view> variant_key)
-        { return unwrap(surrogate_path(id, variant_key)); }, nb::arg("id"),
+        "write_card_surrogate",
+        [](std::filesystem::path const& deck_root, card_id const& id,
+           surrogate_file const& surrogate, std::optional<std::string_view> variant_key)
+        { return unwrap(write_card_surrogate(deck_root, id, surrogate, variant_key)); },
+        nb::arg("deck_root"), nb::arg("id"), nb::arg("surrogate"),
         nb::arg("variant_key") = nb::none()
     );
 
     m.def(
-        "surrogate_back_path", [](std::string_view design_key)
-        { return unwrap(surrogate_back_path(design_key)); }, nb::arg("design_key")
+        "write_card_back_surrogate",
+        [](std::filesystem::path const& deck_root, std::string_view design_key,
+           surrogate_file const& surrogate)
+        { return unwrap(write_card_back_surrogate(deck_root, design_key, surrogate)); },
+        nb::arg("deck_root"), nb::arg("design_key"), nb::arg("surrogate")
     );
 
     // Shape: std::filesystem::path

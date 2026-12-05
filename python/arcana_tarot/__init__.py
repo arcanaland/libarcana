@@ -34,7 +34,6 @@ from ._core import (
     error,
     error_code,
     find_rule,
-    format_surrogate_file,
     image_kind,
     is_valid_identifier,
     library_options,
@@ -79,12 +78,11 @@ from ._core import (
     suit_from_string,
     suit_info,
     supplied_name,
-    surrogate_back_path,
     surrogate_file,
-    surrogate_path,
     to_string,
     validate,
-    write_surrogate_file,
+    write_card_back_surrogate,
+    write_card_surrogate,
 )
 
 __all__ = [
@@ -117,7 +115,6 @@ __all__ = [
     "error",
     "error_code",
     "find_rule",
-    "format_surrogate_file",
     "image_kind",
     "is_valid_identifier",
     "library_options",
@@ -162,10 +159,9 @@ __all__ = [
     "suit_from_string",
     "suit_info",
     "supplied_name",
-    "surrogate_back_path",
     "surrogate_file",
-    "surrogate_path",
     "to_string",
     "validate",
-    "write_surrogate_file",
+    "write_card_back_surrogate",
+    "write_card_surrogate",
 ]

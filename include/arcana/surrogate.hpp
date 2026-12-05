@@ -25,10 +25,10 @@ struct rgb8
     std::uint8_t g = 0;
     std::uint8_t b = 0;
 
-    // `#rrggbb`, lower case, as a surrogate file writes it
+    // to #rrggbb
     [[nodiscard]] std::string to_hex() const;
 
-    // The inverse of to_hex(): `#` and six lower-case hex digits, nothing else
+    // from #rrggbb
     [[nodiscard]] static std::optional<rgb8> from_hex(std::string_view text);
 
     friend bool operator==(rgb8 const&, rgb8 const&) = default;
@@ -46,6 +46,9 @@ struct surrogate_file
     // base64
     std::optional<std::string> thumbhash;
 
+    // The file's text with header
+    [[nodiscard]] std::expected<std::string, error> to_toml() const;
+
     friend bool operator==(surrogate_file const&, surrogate_file const&) = default;
 };
 
@@ -54,29 +57,18 @@ struct surrogate_file
     std::filesystem::path const& path
 );
 
-// The text of a surrogate file: a generator header, then each non-empty key.
+// Write a card's surrogate file
 //
-// Returns invalid_argument for anything the file could not carry: a weight
-// outside (0, 1] or that rounds to 0.000, weights that differ in length from
-// the palette or sum past 1.01, or a thumbhash that is empty or not Base64.
-[[nodiscard]] std::expected<std::string, error> format_surrogate_file(
+// Returns the path written
+[[nodiscard]] std::expected<std::filesystem::path, error> write_card_surrogate(
+    std::filesystem::path const& deck_root, card_id const& id, surrogate_file const& surrogate,
+    std::optional<std::string_view> variant_key = std::nullopt
+);
+
+// Write a card back design's surrogate
+[[nodiscard]] std::expected<std::filesystem::path, error> write_card_back_surrogate(
+    std::filesystem::path const& deck_root, std::string_view design_key,
     surrogate_file const& surrogate
-);
-
-// Formats, then replaces the file at path atomically, creating its parents.
-[[nodiscard]] std::expected<void, error> write_surrogate_file(
-    std::filesystem::path const& path, surrogate_file const& surrogate
-);
-
-// Where a card's surrogate goes, relative to the deck root,
-// e.g. "surrogate/major_arcana/06.two_women.toml".
-[[nodiscard]] std::expected<std::filesystem::path, error> surrogate_path(
-    card_id const& id, std::optional<std::string_view> variant_key = std::nullopt
-);
-
-// Where a card back design's surrogate goes, relative to the deck root.
-[[nodiscard]] std::expected<std::filesystem::path, error> surrogate_back_path(
-    std::string_view design_key
 );
 
 }  // namespace arcana
