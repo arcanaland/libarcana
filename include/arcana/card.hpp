@@ -4,6 +4,7 @@
 #pragma once
 
 #include <arcana/error.hpp>
+#include <arcana/surrogate.hpp>
 
 #include <array>
 #include <cstdint>
@@ -472,6 +473,9 @@ struct card_image
 
     // nullopt if not a variant
     std::optional<std::string> variant_key;
+
+    // surrogate only: nullopt where the file does not read
+    std::optional<surrogate_file> surrogate;
 };
 
 // One variant artwork of a card
@@ -562,6 +566,11 @@ struct card
     // The scalable image, if it exists
     [[nodiscard]] std::optional<card_image> scalable_image() const;
     [[nodiscard]] std::optional<card_image> scalable_image(std::string_view variant_key) const;
+
+    // The surrogate standing in for the artwork
+    // nullopt where there is none or it does not read
+    [[nodiscard]] std::optional<surrogate_file> surrogate() const;
+    [[nodiscard]] std::optional<surrogate_file> surrogate(std::string_view variant_key) const;
 };
 
 }  // namespace arcana

@@ -291,7 +291,7 @@ constexpr std::array<std::string_view, 6> deferred{
 };
 
 // This should be zero when we're done
-constexpr std::array<std::string_view, 69> not_yet_covered{
+constexpr std::array<std::string_view, 70> not_yet_covered{
     "artwork-rating-exceeds-deck",
     "backslash-in-path",
     "bad-card-size-mm",
@@ -304,7 +304,7 @@ constexpr std::array<std::string_view, 69> not_yet_covered{
     "bad-name-template-placeholder",
     "bad-oars-descriptor",
     "bad-palette-color",
-    "bad-palette-snapped-color",
+    "bad-palette-weight",
     "bad-pips-value",
     "bad-product-id-key",
     "bad-published-date",
@@ -336,7 +336,8 @@ constexpr std::array<std::string_view, 69> not_yet_covered{
     "non-utf8-name-file",
     "non-utf8-toml",
     "packager-equals-artist",
-    "palette-snapped-length-mismatch",
+    "palette-weights-length-mismatch",
+    "palette-weights-sum-too-large",
     "partial-alt-text-in-facet",
     "redistribution-contradicts-rights-status",
     "redistribution-narrower-than-license",

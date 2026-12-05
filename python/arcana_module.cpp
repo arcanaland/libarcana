@@ -7,6 +7,7 @@
 #include <arcana/library.hpp>
 #include <arcana/loader.hpp>
 #include <arcana/paths.hpp>
+#include <arcana/surrogate.hpp>
 #include <arcana/validation.hpp>
 #include <arcana/version.hpp>
 
@@ -255,6 +256,31 @@ NB_MODULE(_core, m)  // NOLINT
             "__repr__", [](card_id const& self) { return "<card_id " + self.to_canonical() + ">"; }
         );
 
+    nb::class_<rgb8>(m, "rgb8")
+        .def_ro("r", &rgb8::r)
+        .def_ro("g", &rgb8::g)
+        .def_ro("b", &rgb8::b)
+        .def_prop_ro(
+            "hex", [](rgb8 const& self)
+            { return std::format("#{:02x}{:02x}{:02x}", self.r, self.g, self.b); }
+        )
+        .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
+        .def(
+            "__repr__", [](rgb8 const& self)
+            { return std::format("rgb8('#{:02x}{:02x}{:02x}')", self.r, self.g, self.b); }
+        );
+
+    nb::class_<surrogate_file>(m, "surrogate_file")
+        .def_ro("palette", &surrogate_file::palette)
+        .def_ro("palette_weights", &surrogate_file::palette_weights)
+        .def_ro("thumbhash", &surrogate_file::thumbhash)
+        .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
+
+    m.def(
+        "read_surrogate_file", [](std::filesystem::path const& path)
+        { return unwrap(read_surrogate_file(path)); }, nb::arg("path")
+    );
+
     // Shape: std::filesystem::path
     nb::class_<card_image>(m, "card_image")
         .def(nb::init<>())
@@ -263,7 +289,8 @@ NB_MODULE(_core, m)  // NOLINT
         .def_rw("kind", &card_image::kind)
         .def_rw("height", &card_image::height)
         .def_rw("lines", &card_image::lines)
-        .def_rw("variant_key", &card_image::variant_key);
+        .def_rw("variant_key", &card_image::variant_key)
+        .def_rw("surrogate", &card_image::surrogate);
 
     nb::class_<origin_term>(m, "origin_term")
         .def(nb::init<>())
@@ -429,6 +456,11 @@ NB_MODULE(_core, m)  // NOLINT
                 &card::scalable_image
             ),
             nb::arg("variant_key")
+        )
+        .def(
+            "surrogate", [](card const& self, std::optional<std::string_view> variant_key)
+            { return variant_key ? self.surrogate(*variant_key) : self.surrogate(); },
+            nb::arg("variant_key") = nb::none()
         );
 
     nb::class_<suit_declaration>(m, "suit_declaration")
@@ -476,7 +508,8 @@ NB_MODULE(_core, m)  // NOLINT
         .def_rw("alt_text", &card_back_design::alt_text)
         .def_rw("origin", &card_back_design::origin)
         .def_rw("declared", &card_back_design::declared)
-        .def_rw("declaration", &card_back_design::declaration);
+        .def_rw("declaration", &card_back_design::declaration)
+        .def_rw("surrogate", &card_back_design::surrogate);
 
     nb::class_<card_size>(m, "card_size")
         .def(nb::init<>())
@@ -626,7 +659,8 @@ NB_MODULE(_core, m)  // NOLINT
         .def("find_card", &deck::find_card, nb::arg("id"))
         .def("random_card", &deck::random_card, nb::arg("seed"))
         .def("exclusion_reason", &deck::exclusion_reason, nb::arg("canonical_id"))
-        .def("source_toml", &deck::source_toml);
+        .def("source_toml", &deck::source_toml)
+        .def("is_surrogate_deck", &deck::is_surrogate_deck);
 
     m.def(
         "load_deck",

@@ -359,6 +359,10 @@ void deck_reader::discover_assets()
 
     for (auto const& root : find_image_roots(root_))
     {
+        // 1.x has no surrogates
+        if (root.kind == image_kind::surrogate)
+            continue;
+
         root_assets assets{.root = root};
 
         for (auto const& directory : directories)

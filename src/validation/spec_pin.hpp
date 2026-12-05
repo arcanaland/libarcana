@@ -41,8 +41,8 @@ inline constexpr std::array pinned_texts{
     pinned_text{
         .schema_major = 2,
         .repository = "https://github.com/arcanaland/specifications",
-        .revision = "2d203ddde772a74607c2cc3755e2260be04481fa",
-        .label = "v2.0-rc.1",
+        .revision = "4398078d826f1b2a30624fbb3603e15447ad8c82",
+        .label = "",
         .file = "DECK.md",
     },
 };

@@ -80,10 +80,6 @@ std::vector<image_root> find_image_roots(fs::path const& deck_root)
         if (!root)
             continue;
 
-        // TODO
-        if (root->kind == image_kind::surrogate)
-            continue;
-
         roots.push_back(*std::move(root));
     }
 

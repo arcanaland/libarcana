@@ -8,6 +8,7 @@ arcana_add_internal_library(
         ${PROJECT_SOURCE_DIR}/include/arcana/card.hpp
         ${PROJECT_SOURCE_DIR}/include/arcana/deck.hpp
         ${PROJECT_SOURCE_DIR}/include/arcana/error.hpp
+        ${PROJECT_SOURCE_DIR}/include/arcana/surrogate.hpp
         deck_state.hpp
     SOURCES
         card.cpp

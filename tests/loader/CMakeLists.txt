@@ -6,6 +6,7 @@
 arcana_add_test(dispatch_test LIBS arcana::arcana)
 arcana_add_test(reader_test LIBS arcana::arcana)
 arcana_add_test(corpus_test LIBS arcana::arcana)
+arcana_add_test(surrogate_deck_test LIBS arcana::arcana)
 
 arcana_add_test(loader_test LIBS arcana::loader-v1 arcana::arcana)
 # The one true leaf here: OBJECT libraries do not propagate objects, so the

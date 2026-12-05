@@ -124,8 +124,9 @@ TEST_CASE("a card with no baseline raster asset is reported", "[validation][imag
 
     REQUIRE(codes_of(found) == std::vector<std::string_view>{"card-not-baseline-format"});
 
-    // major_arcana.06 has a PNG in another raster root and
-    // minor_arcana.wands.ace has no raster asset at all, so neither fires.
+    // major_arcana.06 has a PNG in another raster root, while
+    // minor_arcana.wands.ace and major_arcana.01 have no raster asset at all, so
+    // none of them fires.
     CHECK(found[0].card == "major_arcana.00");
     CHECK(found[0].level == severity::warning);
     CHECK(paths_of(found) == std::vector<std::string>{"h1200/major_arcana/00.avif"});

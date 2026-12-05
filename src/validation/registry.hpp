@@ -68,7 +68,7 @@ inline constexpr std::array checks{
     check_entry{.code = "bad-name-template-placeholder", .run = pending},
     check_entry{.code = "bad-oars-descriptor", .run = pending},
     check_entry{.code = "bad-palette-color", .run = pending},
-    check_entry{.code = "bad-palette-snapped-color", .run = pending},
+    check_entry{.code = "bad-palette-weight", .run = pending},
     check_entry{.code = "bad-pips-value", .run = pending},
     check_entry{.code = "bad-product-id-key", .run = pending},
     check_entry{.code = "bad-published-date", .run = pending},
@@ -127,7 +127,8 @@ inline constexpr std::array checks{
     check_entry{.code = "non-utf8-name-file", .run = pending},
     check_entry{.code = "non-utf8-toml", .run = pending},
     check_entry{.code = "packager-equals-artist", .run = pending},
-    check_entry{.code = "palette-snapped-length-mismatch", .run = pending},
+    check_entry{.code = "palette-weights-length-mismatch", .run = pending},
+    check_entry{.code = "palette-weights-sum-too-large", .run = pending},
     check_entry{.code = "partial-alt-text-in-facet", .run = pending},
     check_entry{.code = "pattern-target-not-pattern", .run = check_pattern_target_not_pattern},
     check_entry{.code = "position-on-minor-arcanum", .run = check_position_on_minor_arcanum},
@@ -189,7 +190,7 @@ inline constexpr std::array checks{
     return count;
 }
 
-static_assert(pending_checks() == 69, "work landed without the checks it required");
+static_assert(pending_checks() == 70, "work landed without the checks it required");
 
 static_assert(deferred_checks() == 6, "six punted checks");
 

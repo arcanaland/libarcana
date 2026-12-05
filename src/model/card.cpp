@@ -297,6 +297,16 @@ std::optional<card_image> scalable_of(std::vector<card_image> const& images)
     return *found;
 }
 
+std::optional<surrogate_file> surrogate_of(std::vector<card_image> const& images)
+{
+    auto const found = std::ranges::find(images, image_kind::surrogate, &card_image::kind);
+
+    if (found == images.end())
+        return std::nullopt;
+
+    return found->surrogate;
+}
+
 std::optional<card_image> best_of_kind(
     std::vector<card_image> const& images, image_kind kind, int target
 )
@@ -362,6 +372,16 @@ std::optional<card_image> card::scalable_image() const
 std::optional<card_image> card::scalable_image(std::string_view variant_key) const
 {
     return scalable_of(images_for_variant(variant_key));
+}
+
+std::optional<surrogate_file> card::surrogate() const
+{
+    return surrogate_of(default_images(*this));
+}
+
+std::optional<surrogate_file> card::surrogate(std::string_view variant_key) const
+{
+    return surrogate_of(images_for_variant(variant_key));
 }
 
 std::optional<card_image> card::best_raster_for_height(int target_height) const

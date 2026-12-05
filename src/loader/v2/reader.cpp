@@ -11,6 +11,8 @@
 #include <text.hpp>
 #include <toml_read.hpp>
 
+#include <arcana/surrogate.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -34,6 +36,16 @@ namespace
 {
 
 namespace fs = std::filesystem;
+
+// nullopt where the file does not read, which is validation's to report
+std::optional<surrogate_file> surrogate_at(fs::path const& path)
+{
+    auto read = read_surrogate_file(path);
+    if (!read)
+        return std::nullopt;
+
+    return *std::move(read);
+}
 
 // A vocabulary table such as [deck.origin] sorted by system
 std::vector<origin_term> read_origin(toml::node_view<toml::node const> const& node)
@@ -433,6 +445,8 @@ class reader
     void build_cards();
     void mark_excluded_suits();
 
+    [[nodiscard]] std::map<std::string, fs::path> back_artwork() const;
+    [[nodiscard]] std::map<std::string, fs::path> back_surrogates() const;
     void read_card_backs();
 
     void resolve_names();
@@ -738,6 +752,9 @@ artwork_by_variant reader::discovered_images(card const& c) const
             if (!variant_key.empty())
                 image.variant_key = variant_key;
 
+            if (image.kind == image_kind::surrogate)
+                image.surrogate = surrogate_at(path);
+
             by_variant[variant_key].push_back(std::move(image));
         }
     }
@@ -840,7 +857,8 @@ void reader::mark_excluded_suits()
         );
 }
 
-void reader::read_card_backs()
+// design key -> its best-ranked artwork
+std::map<std::string, fs::path> reader::back_artwork() const
 {
     std::map<std::string, fs::path> found;
 
@@ -861,16 +879,19 @@ void reader::read_card_backs()
             case image_kind::ansi:
                 return std::pair{2, -root.lines.value_or(0)};
             case image_kind::surrogate:
-                return std::pair{3, 0};
+                break;
         }
 
         std::unreachable();
     };
 
-    // Worst-ranked first, so the best-ranked root is the last to write and wins
+    // Worst-ranked first, so the best-ranked root is the last to write and wins.
+    // A surrogate is not an image, so it never lands in `image`
     std::vector<root_index const*> ranked;
     ranked.reserve(roots_.size());
-    for (auto const& index : roots_) ranked.push_back(&index);
+    for (auto const& index : roots_)
+        if (index.root.kind != image_kind::surrogate)
+            ranked.push_back(&index);
 
     std::ranges::sort(
         ranked, std::greater{}, [&](root_index const* index) { return preference(index->root); }
@@ -879,10 +900,31 @@ void reader::read_card_backs()
     for (auto const* const index : ranked)
         for (auto const& [key, path] : index->card_backs) found.insert_or_assign(key, path);
 
+    return found;
+}
+
+// design key -> its surrogate file
+std::map<std::string, fs::path> reader::back_surrogates() const
+{
+    std::map<std::string, fs::path> found;
+
+    for (auto const& index : roots_)
+        if (index.root.kind == image_kind::surrogate)
+            found.insert(index.card_backs.begin(), index.card_backs.end());
+
+    return found;
+}
+
+void reader::read_card_backs()
+{
+    auto const found = back_artwork();
+    auto const surrogates = back_surrogates();
+
     auto const designs = table()["card_backs"]["designs"];
 
     std::set<std::string> keys;
     for (auto const& entry : found) keys.insert(entry.first);
+    for (auto const& entry : surrogates) keys.insert(entry.first);
 
     if (auto const* const declared = designs.as_table(); declared != nullptr)
         for (auto const& [key, value] : *declared)
@@ -917,6 +959,9 @@ void reader::read_card_backs()
             design.image = discovered->second;
             design.image_ref = fs::relative(discovered->second, root_).generic_string();
         }
+
+        if (auto const surrogate = surrogates.find(key); surrogate != surrogates.end())
+            design.surrogate = surrogate_at(surrogate->second);
 
         deck_.card_backs.push_back(std::move(design));
     }

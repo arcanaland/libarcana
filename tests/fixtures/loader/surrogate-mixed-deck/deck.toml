@@ -1,0 +1,6 @@
+# Artwork and a surrogate for the same card
+[deck]
+schema_version = "2.0"
+name = "Surrogate Mixed Deck"
+version = "1.0"
+identifier = "org.example/deck/surrogate-mixed-deck"

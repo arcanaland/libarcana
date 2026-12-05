@@ -8,6 +8,7 @@ add_subdirectory(spdx)
 add_subdirectory(bcp47)
 add_subdirectory(uri)
 add_subdirectory(model)
+add_subdirectory(surrogate)
 add_subdirectory(vocab)
 add_subdirectory(discovery)
 add_subdirectory(loader)
@@ -31,6 +32,7 @@ target_sources(
             ${PROJECT_SOURCE_DIR}/include/arcana/error.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/paths.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/card.hpp
+            ${PROJECT_SOURCE_DIR}/include/arcana/surrogate.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/deck.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/loader.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/library.hpp
@@ -53,6 +55,7 @@ arcana_link_internal(
         arcana-bcp47
         arcana-uri
         arcana-model
+        arcana-surrogate
         arcana-vocab
         arcana-discovery
         arcana-loader-core
