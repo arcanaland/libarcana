@@ -427,10 +427,7 @@ constexpr std::array catalogue{
         .needs = phase::filesystem,
         .cites = {v2("65-card-back-images"), v2("674-the-extension-chain")},
         .in_rules_table = true,
-        .explanation =
-            "A card back design has an image in none of PNG, JPEG or WebP. Backs have no "
-            "reference deck to fall back on, so an application that cannot decode the design "
-            "substitutes a generic back.",
+        .explanation = "A card back design has an image in none of PNG, JPEG or WebP.",
         .applies_to = {.min = 1, .max = 2},
         .experimental = false,
     },
@@ -979,10 +976,7 @@ constexpr std::array catalogue{
         .needs = phase::filesystem,
         .cites = {v2("681-the-surrogate-file")},
         .in_rules_table = true,
-        .explanation =
-            "A surrogate's palette weights and palette hold different numbers of entries. The "
-            "weights are positional, so a mismatch leaves every one of them unattributable. "
-            "Regenerate the file.",
+        .explanation = "A surrogate's palette and weights have different numbers of entries.",
         .applies_to = {.min = 2, .max = 2},
         .experimental = false,
     },
@@ -993,8 +987,7 @@ constexpr std::array catalogue{
         .needs = phase::filesystem,
         .cites = {v2("681-the-surrogate-file")},
         .in_rules_table = true,
-        .explanation = "A surrogate's palette weights sum to more than 1.01. The weights are "
-                       "shares of one artwork, and the allowance covers rounding.",
+        .explanation = "A surrogate's palette weights sum to more than 1.",
         .applies_to = {.min = 2, .max = 2},
         .experimental = false,
     },

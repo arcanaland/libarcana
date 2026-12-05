@@ -5,6 +5,7 @@
 
 #include <toml++/toml.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -48,7 +49,7 @@ std::optional<std::uint8_t> lower_hex_digit(char c) noexcept
     return static_cast<std::uint8_t>(value);
 }
 
-// `#rrggbb`, lower case only
+// parse a hex #rrggbb into struct
 std::optional<rgb8> parse_color(std::string_view text) noexcept
 {
     if (text.size() != color_length || text.front() != '#')
@@ -98,9 +99,15 @@ std::expected<std::string, error> read_source(fs::path const& path)
     return std::move(buffer).str();
 }
 
-std::expected<std::vector<rgb8>, error> read_palette(toml::node const& value, fs::path const& path)
+constexpr std::array<std::string_view, 3> known_keys{"palette", "palette_weights", "thumbhash"};
+
+// Absent is empty
+std::expected<std::vector<rgb8>, error> read_palette(toml::node const* value, fs::path const& path)
 {
-    auto const* entries = value.as_array();
+    if (value == nullptr)
+        return {};
+
+    auto const* entries = value->as_array();
     if (entries == nullptr)
         return failure(error_code::parse_error, path, "palette is not an array");
 
@@ -115,7 +122,7 @@ std::expected<std::vector<rgb8>, error> read_palette(toml::node const& value, fs
         if (!color)
             return failure(
                 error_code::parse_error, path,
-                std::format("palette entry '{}' is not #rrggbb in lower case", text->get())
+                std::format("palette entry '{}' is not #rrggbb lower case", text->get())
             );
 
         palette.push_back(*color);
@@ -124,11 +131,15 @@ std::expected<std::vector<rgb8>, error> read_palette(toml::node const& value, fs
     return palette;
 }
 
+// Absent is empty
 std::expected<std::vector<double>, error> read_weights(
-    toml::node const& value, fs::path const& path
+    toml::node const* value, fs::path const& path
 )
 {
-    auto const* entries = value.as_array();
+    if (value == nullptr)
+        return {};
+
+    auto const* entries = value->as_array();
     if (entries == nullptr)
         return failure(error_code::parse_error, path, "palette_weights is not an array");
 
@@ -153,50 +164,70 @@ std::expected<std::vector<double>, error> read_weights(
     return weights;
 }
 
-// Reads one key into `into`
-std::expected<void, error> read_key(
-    std::string_view name, toml::node const& value, fs::path const& path, surrogate_file& into
+std::expected<std::optional<std::string>, error> read_thumbhash(
+    toml::node const* value, fs::path const& path
 )
 {
-    if (name == "palette")
-        return read_palette(value, path)
-            .transform([&](std::vector<rgb8> read) { into.palette = std::move(read); });
+    if (value == nullptr)
+        return std::nullopt;
 
-    if (name == "palette_weights")
-        return read_weights(value, path)
-            .transform([&](std::vector<double> read) { into.palette_weights = std::move(read); });
+    auto const* text = value->as_string();
+    if (text == nullptr)
+        return failure(error_code::parse_error, path, "thumbhash is not a string");
 
-    if (name == "thumbhash")
-    {
-        auto const* text = value.as_string();
-        if (text == nullptr)
-            return failure(error_code::parse_error, path, "thumbhash is not a string");
+    return text->get();
+}
 
-        into.thumbhash = text->get();
-        return {};
-    }
+std::expected<void, error> reject_unknown_keys(toml::table const& table, fs::path const& path)
+{
+    for (auto const& [key, _] : table)
+        if (std::ranges::find(known_keys, key.str()) == known_keys.end())
+            return failure(
+                error_code::parse_error, path, std::format("unknown key '{}'", key.str())
+            );
 
-    return failure(error_code::parse_error, path, std::format("unknown key '{}'", name));
+    return {};
 }
 
 }  // namespace
 
 std::expected<surrogate_file, error> read_surrogate_file(fs::path const& path)
 {
+    // read the file
     auto const source = read_source(path);
     if (!source)
         return std::unexpected(source.error());
 
+    // parse as toml
     auto parsed = toml::parse(*source, path.generic_string());
     if (!parsed)
         return failure(error_code::parse_error, path, parsed.error().description());
 
-    surrogate_file result;
-    for (auto const& [key, value] : parsed.table())
-        if (auto read = read_key(key.str(), value, path, result); !read)
-            return std::unexpected(std::move(read).error());
+    // reject it if it has weird keys
+    auto const& table = parsed.table();
+    if (auto known = reject_unknown_keys(table, path); !known)
+        return std::unexpected(std::move(known).error());
 
-    return result;
+    // parse palette if provided
+    auto palette = read_palette(table.get("palette"), path);
+    if (!palette)
+        return std::unexpected(std::move(palette).error());
+
+    // parse weights if provided
+    auto weights = read_weights(table.get("palette_weights"), path);
+    if (!weights)
+        return std::unexpected(std::move(weights).error());
+
+    // parse thumbhash if provided
+    auto thumbhash = read_thumbhash(table.get("thumbhash"), path);
+    if (!thumbhash)
+        return std::unexpected(std::move(thumbhash).error());
+
+    return surrogate_file{
+        .palette = std::move(*palette),
+        .palette_weights = std::move(*weights),
+        .thumbhash = std::move(*thumbhash),
+    };
 }
 
 }  // namespace arcana
