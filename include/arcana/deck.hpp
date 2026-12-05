@@ -5,6 +5,7 @@
 
 #include <arcana/card.hpp>
 #include <arcana/error.hpp>
+#include <arcana/surrogate.hpp>
 
 #include <cstdint>
 #include <filesystem>
@@ -261,6 +262,8 @@ struct card_back_design
 
     // The design's entry as written
     card_back_declaration declaration;
+
+    std::optional<surrogate_file> surrogate;
 };
 
 struct excluded_cards
@@ -381,6 +384,9 @@ class deck
     [[nodiscard]] std::optional<std::string> const& default_card_back() const noexcept;
 
     [[nodiscard]] std::optional<card_back_design> default_card_back_design() const;
+
+    // If all of the cards have surrogates instead of actual images
+    [[nodiscard]] bool is_surrogate_deck() const;
 
     // The deck.toml re-serialized
     [[nodiscard]] std::string source_toml() const;

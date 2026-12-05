@@ -1,0 +1,18 @@
+# Hand-written surrogates; there is no artwork
+[deck]
+schema_version = "2.0"
+name = "Surrogate Deck"
+version = "1.0"
+identifier = "org.example/deck/surrogate-deck"
+license = "CC0-1.0"
+rights_status = "https://rightsstatements.org/vocab/InC/1.0/"
+related = [
+  { rel = "surrogate_for", target = "com.example/deck/original" },
+]
+
+[suits.stars]
+name = "Stars"
+ranks = ["ace"]
+
+[card_backs]
+default = "classic"

@@ -284,15 +284,15 @@ constexpr std::array catalogue{
         .experimental = false,
     },
     rule{
-        .code = "bad-palette-snapped-color",
+        .code = "bad-palette-weight",
         .default_level = severity::error,
         .area = "surrogate",
         .needs = phase::filesystem,
         .cites = {v2("681-the-surrogate-file")},
         .in_rules_table = true,
-        .explanation = "A snapped palette entry is not a CSS Color 4 named colour. The field "
-                       "exists so that an application with no colour arithmetic can render a "
-                       "placeholder from the name alone.",
+        .explanation = "A surrogate palette weight is not a finite number greater than 0 and at "
+                       "most 1. Each weight is the share of the artwork its palette entry "
+                       "represents.",
         .applies_to = {.min = 2, .max = 2},
         .experimental = false,
     },
@@ -427,10 +427,7 @@ constexpr std::array catalogue{
         .needs = phase::filesystem,
         .cites = {v2("65-card-back-images"), v2("674-the-extension-chain")},
         .in_rules_table = true,
-        .explanation =
-            "A card back design is supplied in no baseline format, meaning none of PNG, "
-            "JPEG or WebP. Backs have no reference deck to fall back on, so an application "
-            "that cannot decode the design substitutes a generic back.",
+        .explanation = "A card back design has an image in none of PNG, JPEG or WebP.",
         .applies_to = {.min = 1, .max = 2},
         .experimental = false,
     },
@@ -441,7 +438,8 @@ constexpr std::array catalogue{
         .needs = phase::filesystem,
         .cites = {v2("674-the-extension-chain")},
         .in_rules_table = true,
-        .explanation = "There are no PNG, JPEG or WebP assets for a card.",
+        .explanation = "A card has raster assets, and none of them is PNG, JPEG or WebP. A card "
+                       "with no raster asset is not reported.",
         .applies_to = {.min = 1, .max = 2},
         .experimental = false,
     },
@@ -972,15 +970,24 @@ constexpr std::array catalogue{
         .experimental = false,
     },
     rule{
-        .code = "palette-snapped-length-mismatch",
+        .code = "palette-weights-length-mismatch",
+        .default_level = severity::error,
+        .area = "surrogate",
+        .needs = phase::filesystem,
+        .cites = {v2("681-the-surrogate-file")},
+        .in_rules_table = true,
+        .explanation = "A surrogate's palette and weights have different numbers of entries.",
+        .applies_to = {.min = 2, .max = 2},
+        .experimental = false,
+    },
+    rule{
+        .code = "palette-weights-sum-too-large",
         .default_level = severity::warning,
         .area = "surrogate",
         .needs = phase::filesystem,
         .cites = {v2("681-the-surrogate-file")},
         .in_rules_table = true,
-        .explanation =
-            "A surrogate's palette and snapped palette hold different numbers of entries, so an "
-            "application pairing them by position pairs the wrong colours. Regenerate the file.",
+        .explanation = "A surrogate's palette weights sum to more than 1.",
         .applies_to = {.min = 2, .max = 2},
         .experimental = false,
     },
@@ -1280,7 +1287,7 @@ constexpr std::array catalogue{
         .needs = phase::filesystem,
         .cites = {v2("681-the-surrogate-file")},
         .in_rules_table = true,
-        .explanation = "A surrogate file carries a key other than palette, palette_snapped and "
+        .explanation = "A surrogate file carries a key other than palette, palette_weights and "
                        "thumbhash. Surrogate files are generated, so an unexpected key means the "
                        "generator and the reader disagree.",
         .applies_to = {.min = 2, .max = 2},

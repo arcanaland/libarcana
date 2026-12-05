@@ -125,7 +125,8 @@ void check_card_back_not_baseline_format(check_context const& ctx)
 
         for (auto const& back : ctx.facts.back_files)
         {
-            if (back.ignored || back.stem != design)
+            // A surrogate is not an image
+            if (back.ignored || back.stem != design || back.kind == image_kind::surrogate)
                 continue;
 
             files.push_back(back.file);

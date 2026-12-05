@@ -293,6 +293,21 @@ std::optional<card_back_design> deck::default_card_back_design() const
     return state_->default_card_back_design();
 }
 
+bool deck::is_surrogate_deck() const
+{
+    auto const& cards = state_->cards;
+
+    auto const has_image = [](card const& c) { return !c.images.empty(); };
+    auto const only_surrogates = [](card const& c)
+    {
+        return std::ranges::all_of(
+            c.images, [](card_image const& image) { return image.kind == image_kind::surrogate; }
+        );
+    };
+
+    return std::ranges::any_of(cards, has_image) && std::ranges::all_of(cards, only_surrogates);
+}
+
 std::string deck::source_toml() const
 {
     return state_->source_toml();

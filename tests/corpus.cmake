@@ -24,7 +24,7 @@ set(ARCANA_SPECIFICATION_V1_TAG
     "Commit of published v1 spec at arcanaland/specifications")
 
 set(ARCANA_SPECIFICATION_V2_TAG
-    2d203ddde772a74607c2cc3755e2260be04481fa CACHE STRING
+    4398078d826f1b2a30624fbb3603e15447ad8c82 CACHE STRING
     "Commit of published v2 spec at arcanaland/specifications")
 
 set(ARCANA_SPECIFICATION_DIR "" CACHE PATH

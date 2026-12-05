@@ -127,7 +127,7 @@ def test_spec_revision_is_empty_for_an_unpinned_major() -> None:
 def test_spec_pins_lists_each_pinned_major_with_its_label() -> None:
     pins = at.spec_pins()
 
-    assert [(p.schema_major, p.label) for p in pins] == [(1, "v1.0"), (2, "v2.0-rc.1")]
+    assert [(p.schema_major, p.label) for p in pins] == [(1, "v1.0"), (2, "")]
     for pin in pins:
         assert pin.revision == at.spec_revision(pin.schema_major)
         assert len(pin.revision) == 40
