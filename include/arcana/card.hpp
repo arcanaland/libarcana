@@ -474,7 +474,6 @@ struct card_image
     // nullopt if not a variant
     std::optional<std::string> variant_key;
 
-    // surrogate only: nullopt where the file does not read
     std::optional<surrogate_file> surrogate;
 };
 

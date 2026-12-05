@@ -263,8 +263,6 @@ struct card_back_design
     // The design's entry as written
     card_back_declaration declaration;
 
-    // Read from surrogate/card_backs/, never in `image`
-    // nullopt where there is none or it does not read
     std::optional<surrogate_file> surrogate;
 };
 
@@ -387,8 +385,7 @@ class deck
 
     [[nodiscard]] std::optional<card_back_design> default_card_back_design() const;
 
-    // True where some card has an image and every card image is a surrogate
-    // Card backs are not counted
+    // If all of the cards have surrogates instead of actual images
     [[nodiscard]] bool is_surrogate_deck() const;
 
     // The deck.toml re-serialized

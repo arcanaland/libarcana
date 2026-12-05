@@ -260,15 +260,9 @@ NB_MODULE(_core, m)  // NOLINT
         .def_ro("r", &rgb8::r)
         .def_ro("g", &rgb8::g)
         .def_ro("b", &rgb8::b)
-        .def_prop_ro(
-            "hex", [](rgb8 const& self)
-            { return std::format("#{:02x}{:02x}{:02x}", self.r, self.g, self.b); }
-        )
+        .def_prop_ro("hex", &rgb8::to_hex)
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
-        .def(
-            "__repr__", [](rgb8 const& self)
-            { return std::format("rgb8('#{:02x}{:02x}{:02x}')", self.r, self.g, self.b); }
-        );
+        .def("__repr__", [](rgb8 const& self) { return std::format("rgb8('{}')", self.to_hex()); });
 
     nb::class_<surrogate_file>(m, "surrogate_file")
         .def_ro("palette", &surrogate_file::palette)

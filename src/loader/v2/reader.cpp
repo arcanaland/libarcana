@@ -37,7 +37,7 @@ namespace
 
 namespace fs = std::filesystem;
 
-// nullopt where the file does not read, which is validation's to report
+// Parse the surrogate toml file at a path
 std::optional<surrogate_file> surrogate_at(fs::path const& path)
 {
     auto read = read_surrogate_file(path);
@@ -885,8 +885,7 @@ std::map<std::string, fs::path> reader::back_artwork() const
         std::unreachable();
     };
 
-    // Worst-ranked first, so the best-ranked root is the last to write and wins.
-    // A surrogate is not an image, so it never lands in `image`
+    // best-ranked is last
     std::vector<root_index const*> ranked;
     ranked.reserve(roots_.size());
     for (auto const& index : roots_)

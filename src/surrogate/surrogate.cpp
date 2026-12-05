@@ -27,7 +27,7 @@ namespace
 
 namespace fs = std::filesystem;
 
-// `#rrggbb`
+// #rrggbb
 constexpr std::size_t colour_length = 7;
 
 std::unexpected<error> failure(error_code code, fs::path const& path, std::string_view what)

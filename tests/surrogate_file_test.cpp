@@ -55,6 +55,13 @@ TEST_CASE("a surrogate file with every key reads back exactly", "[surrogate]")
     CHECK(read->thumbhash == "1QcSHQRnh493V4dIh4eXh1h4kJUI");
 }
 
+TEST_CASE("an rgb8 writes itself as a lower-case hex triplet", "[surrogate]")
+{
+    CHECK(rgb8{}.to_hex() == "#000000");
+    CHECK(rgb8{.r = 0xe8, .g = 0x0d, .b = 0xa3}.to_hex() == "#e80da3");
+    CHECK(rgb8{.r = 0xff, .g = 0xff, .b = 0xff}.to_hex() == "#ffffff");
+}
+
 TEST_CASE("a surrogate file with no keys is well-formed", "[surrogate]")
 {
     temp_dir const dir;

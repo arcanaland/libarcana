@@ -13,6 +13,7 @@ arcana_add_internal_library(
     SOURCES
         card.cpp
         deck.cpp
+        surrogate.cpp
 )
 
 arcana_link_internal(arcana-model PRIVATE arcana-identifiers arcana-text)
