@@ -16,31 +16,14 @@ Release description
 
 ## [Unreleased]
 
-Support deck spec v2.0-rc.2's surrogate files.
-
 ### Added
 
-- Reading a 2.0 deck's `surrogate/` files. Each one is a `card_image` of kind
-  `surrogate` whose `surrogate` holds the parsed file, and a card back's is
-  `card_back_design.surrogate`.
-- `rgb8`, `surrogate_file`, `read_surrogate_file()`, `card.surrogate()` and
-  `deck.is_surrogate_deck()`.
+- Support for reading and writing surrogate files.
 
 ### Changed
 
-- The v2 pin is now v2.0-rc.2 at `4398078`, which is untagged, so
-  `spec_pins()[1].label` is empty.
-- A surrogate file's `palette_snapped` is gone in v2.0-rc.2, replaced by
-  `palette_weights`. The rule codes `bad-palette-snapped-color` and
-  `palette-snapped-length-mismatch` are replaced by `bad-palette-weight`,
-  `palette-weights-length-mismatch` and `palette-weights-sum-too-large`.
-- `card-back-not-baseline-format` no longer reports a design whose only assets
-  are surrogates.
+- The v2 pin is now v2.0-rc.2
 
-### Fixed
-
-- A custom suit whose cards exist only as surrogates is no longer reported by
-  `undefined-suit-or-rank-table`.
 
 ## [0.5.1] - 2026-11-19
 

@@ -148,3 +148,16 @@ TEST_CASE("a directory is not a readable surrogate file", "[surrogate]")
     REQUIRE_FALSE(read.has_value());
     CHECK(read.error().code == error_code::io_error);
 }
+
+TEST_CASE("an rgb8 reads back from exactly what it writes", "[surrogate]")
+{
+    CHECK(rgb8::from_hex("#000000") == rgb8{});
+    CHECK(rgb8::from_hex("#ffffff") == rgb8{.r = 0xff, .g = 0xff, .b = 0xff});
+    CHECK(rgb8::from_hex("#e8d5a3") == rgb8{.r = 0xe8, .g = 0xd5, .b = 0xa3});
+
+    auto const text =
+        GENERATE(as<std::string>{}, "#E8D5A3", "e8d5a3", "#e8d5a", "#e8d5a3f", "#gggggg", "", "#");
+
+    INFO(text);
+    CHECK_FALSE(rgb8::from_hex(text).has_value());
+}

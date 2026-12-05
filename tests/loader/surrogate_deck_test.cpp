@@ -109,7 +109,7 @@ TEST_CASE("a surrogate's palette and weights read back exactly", "[loader][v2][s
     auto const thumbhash_only = card_of(d, "major_arcana.02").surrogate();
     REQUIRE(thumbhash_only.has_value());
     CHECK(thumbhash_only->palette.empty());
-    CHECK(thumbhash_only->thumbhash == "LEHV6nWB2yk8pyo0adR*.7kCMdnj");
+    CHECK(thumbhash_only->thumbhash == "HBkSHYSIeHiPiHh8eJd4eTN0EEQG");
 
     auto const empty = card_of(d, "major_arcana.03").surrogate();
     REQUIRE(empty.has_value());

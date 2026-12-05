@@ -16,6 +16,8 @@ arcana_add_test(paths_test LIBS arcana::arcana)
 arcana_add_test(card_test LIBS arcana::arcana)
 arcana_add_test(surrogate_file_test LIBS arcana::arcana
     INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/loader)
+arcana_add_test(surrogate_write_test LIBS arcana::arcana
+    INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/loader)
 # support/empty_deck.hpp reaches for detail::deck_state, which is arcana-model's
 arcana_add_test(deck_test LIBS arcana::arcana
     INCLUDES ${PROJECT_SOURCE_DIR}/src/model)
