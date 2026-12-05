@@ -109,11 +109,11 @@ TEST_CASE("a surrogate file the reader rejects", "[surrogate]")
         // Not TOML
         "palette = [",
         // An unknown key, including the one RC2 removed
-        "palette_snapped = [\"wheat\"]\n", "colour = \"#ffffff\"\n",
+        "palette_snapped = [\"wheat\"]\n", "color = \"#ffffff\"\n",
         // Wrong types
         "palette = \"#ffffff\"\n", "palette = [1, 2]\n", "palette_weights = 0.5\n",
         "palette_weights = [\"0.5\"]\n", "thumbhash = 12\n", "[palette]\n",
-        // Bad colours
+        // Bad colors
         "palette = [\"#E8D5A3\"]\n", "palette = [\"e8d5a3\"]\n", "palette = [\"#e8d5a\"]\n",
         "palette = [\"#e8d5a3ff\"]\n", "palette = [\"#e8d5g3\"]\n", "palette = [\"wheat\"]\n",
         // Bad weights

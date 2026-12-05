@@ -28,7 +28,7 @@ namespace
 namespace fs = std::filesystem;
 
 // #rrggbb
-constexpr std::size_t colour_length = 7;
+constexpr std::size_t color_length = 7;
 
 std::unexpected<error> failure(error_code code, fs::path const& path, std::string_view what)
 {
@@ -49,9 +49,9 @@ std::optional<std::uint8_t> lower_hex_digit(char c) noexcept
 }
 
 // `#rrggbb`, lower case only
-std::optional<rgb8> parse_colour(std::string_view text) noexcept
+std::optional<rgb8> parse_color(std::string_view text) noexcept
 {
-    if (text.size() != colour_length || text.front() != '#')
+    if (text.size() != color_length || text.front() != '#')
         return std::nullopt;
 
     std::array<std::uint8_t, 3> channels{};
@@ -111,14 +111,14 @@ std::expected<std::vector<rgb8>, error> read_palette(toml::node const& value, fs
         if (text == nullptr)
             return failure(error_code::parse_error, path, "a palette entry is not a string");
 
-        auto const colour = parse_colour(text->get());
-        if (!colour)
+        auto const color = parse_color(text->get());
+        if (!color)
             return failure(
                 error_code::parse_error, path,
                 std::format("palette entry '{}' is not #rrggbb in lower case", text->get())
             );
 
-        palette.push_back(*colour);
+        palette.push_back(*color);
     }
 
     return palette;

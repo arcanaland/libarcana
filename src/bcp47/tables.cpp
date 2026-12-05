@@ -171,7 +171,7 @@ bool is_css_color_name(std::string_view name) noexcept
 
     constexpr std::size_t css_color_4_names = 148;
 
-    static_assert(names.size() == css_color_4_names, "CSS Color 4 names exactly 148 colours");
+    static_assert(names.size() == css_color_4_names, "CSS Color 4 names exactly 148 colors");
     static_assert(std::ranges::is_sorted(names), "binary_search needs a sorted table");
 
     return std::ranges::binary_search(names, name);
