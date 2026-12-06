@@ -167,7 +167,8 @@ std::unordered_set<std::string> discover_card_ids(fs::path const& deck_root)
 {
     std::unordered_set<std::string> ids;
 
-    for (auto const& root : find_image_roots(deck_root)) collect_card_ids(root, ids);
+    for (auto const& root : find_image_roots(deck_root))
+        collect_card_ids(root, ids);
 
     return ids;
 }

@@ -49,7 +49,8 @@ std::vector<std::string> suit_order_of(std::span<suit_info const> suits)
     std::vector<std::string> order;
     order.reserve(suits.size());
 
-    for (auto const s : standard_suits) order.emplace_back(to_string(s));
+    for (auto const s : standard_suits)
+        order.emplace_back(to_string(s));
 
     std::vector<std::string> custom;
     for (auto const& info : suits)
@@ -121,7 +122,8 @@ void sort_cards(std::span<card> cards, std::span<suit_info const> suits)
 
     std::vector<std::pair<card_order, card>> decorated;
     decorated.reserve(cards.size());
-    for (auto& c : cards) decorated.emplace_back(order_of(c, suit_order, suits), std::move(c));
+    for (auto& c : cards)
+        decorated.emplace_back(order_of(c, suit_order, suits), std::move(c));
 
     std::ranges::sort(decorated, {}, &std::pair<card_order, card>::first);
 

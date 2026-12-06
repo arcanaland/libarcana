@@ -87,7 +87,8 @@ oklab to_oklab(rgb8 color) noexcept
     vec3 lms = times(
         linear_to_lms, {srgb_to_linear(color.r), srgb_to_linear(color.g), srgb_to_linear(color.b)}
     );
-    for (auto& channel : lms) channel = std::cbrt(channel);
+    for (auto& channel : lms)
+        channel = std::cbrt(channel);
 
     auto const lab = times(lms_to_lab, lms);
     return oklab{.l = lab[0], .a = lab[1], .b = lab[2]};
@@ -96,7 +97,8 @@ oklab to_oklab(rgb8 color) noexcept
 rgb8 to_rgb8(oklab color) noexcept
 {
     auto lms = times(lab_to_lms, {color.l, color.a, color.b});
-    for (auto& channel : lms) channel = channel * channel * channel;
+    for (auto& channel : lms)
+        channel = channel * channel * channel;
 
     auto const linear = times(lms_to_linear, lms);
     return rgb8{

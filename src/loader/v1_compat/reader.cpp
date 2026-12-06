@@ -437,7 +437,8 @@ void deck_reader::build_suits()
     {
         std::vector<std::string> keys;
         keys.reserve(standard_ranks.size());
-        for (auto const r : standard_ranks) keys.emplace_back(to_string(r));
+        for (auto const r : standard_ranks)
+            keys.emplace_back(to_string(r));
         return keys;
     }();
 
@@ -468,7 +469,8 @@ void deck_reader::build_suits()
     {
         std::vector<std::string> ranks;
         ranks.reserve(custom.cards.size());
-        for (auto const& def : custom.cards) ranks.push_back(def.id);
+        for (auto const& def : custom.cards)
+            ranks.push_back(def.id);
 
         deck_.suits.push_back(
             suit_info{

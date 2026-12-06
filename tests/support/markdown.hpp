@@ -57,7 +57,8 @@ inline std::vector<heading> headings_of(std::string_view text)
     for (std::string line; std::getline(lines, line);)
     {
         // A trailing \r would ride along into the slug.
-        while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' '))
+            line.pop_back();
 
         std::size_t const start = line.find_first_not_of(' ');
         if (start == std::string::npos)

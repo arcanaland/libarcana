@@ -44,7 +44,8 @@ std::size_t find_insensitive(std::string_view line, std::string_view word, std::
     for (std::size_t at = from; at + word.size() <= line.size(); ++at)
     {
         std::size_t i = 0;
-        while (i < word.size() && lower(line[at + i]) == lower(word[i])) ++i;
+        while (i < word.size() && lower(line[at + i]) == lower(word[i]))
+            ++i;
 
         if (i == word.size())
             return at;
@@ -97,7 +98,8 @@ bool names_a_section_number(std::string_view line)
             !is_word_char(before) && before != '.' && before != '"' && before != '\'';
 
         std::size_t end = at;
-        while (end < line.size() && is_digit(line[end])) ++end;
+        while (end < line.size() && is_digit(line[end]))
+            ++end;
 
         bool const numbered = end + 1 < line.size() && line[end] == '.' && is_digit(line[end + 1]);
 

@@ -129,7 +129,8 @@ surrogate_file generate_surrogate(prng& random)
     {
         std::string hash;
         auto const length = 1 + random.below(40);
-        for (std::uint64_t i = 0; i < length; ++i) hash += base64[random.below(base64.size())];
+        for (std::uint64_t i = 0; i < length; ++i)
+            hash += base64[random.below(base64.size())];
 
         s.thumbhash = std::move(hash);
     }

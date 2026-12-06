@@ -24,7 +24,8 @@ std::vector<std::string> keys_of(std::vector<diagnostic> const& found)
 {
     std::vector<std::string> keys;
     keys.reserve(found.size());
-    for (auto const& one : found) keys.push_back(one.key.value_or("<none>"));
+    for (auto const& one : found)
+        keys.push_back(one.key.value_or("<none>"));
 
     return keys;
 }
@@ -33,7 +34,8 @@ std::vector<std::string> cards_of(std::vector<diagnostic> const& found)
 {
     std::vector<std::string> cards;
     cards.reserve(found.size());
-    for (auto const& one : found) cards.push_back(one.card.value_or("<none>"));
+    for (auto const& one : found)
+        cards.push_back(one.card.value_or("<none>"));
 
     return cards;
 }

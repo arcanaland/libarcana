@@ -54,7 +54,8 @@ struct pixels
 
     pixels(std::size_t w, std::size_t h, rgb8 fill, std::uint8_t alpha = 255) : width{w}, height{h}
     {
-        for (std::size_t i = 0; i < w * h; ++i) set(i % w, i / w, fill, alpha);
+        for (std::size_t i = 0; i < w * h; ++i)
+            set(i % w, i / w, fill, alpha);
     }
 
     void set(std::size_t x, std::size_t y, rgb8 color, std::uint8_t alpha = 255)
@@ -160,7 +161,8 @@ TEST_CASE("a large image is box-filtered to max_side", "[palette][histogram]")
     // 320 x 10 to 160 x 5: each output pixel averages a 2 x 2 block
     pixels image{320, 10, black};
     for (std::size_t y = 0; y < 10; ++y)
-        for (std::size_t x = 0; x < 320; x += 2) image.set(x, y, rgb8{.r = 1});
+        for (std::size_t x = 0; x < 320; x += 2)
+            image.set(x, y, rgb8{.r = 1});
 
     // (0 + 1 + 0 + 1 + 2) / 4 rounds half up to 1
     CHECK(image.histogram() == std::vector<swatch>{{.color = rgb8{.r = 1}, .weight = 3200}});

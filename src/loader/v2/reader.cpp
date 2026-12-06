@@ -645,14 +645,17 @@ void reader::build_suits()
         // `ranks` on a canonical suit replaces its canonical sequence
         info.ranks = get_string_array(declared["ranks"]);
         if (info.ranks.empty() && standard)
-            for (auto const r : standard_ranks) info.ranks.emplace_back(to_string(r));
+            for (auto const r : standard_ranks)
+                info.ranks.emplace_back(to_string(r));
 
-        for (auto const& rank_key : info.ranks) rank_keys_.insert(rank_key);
+        for (auto const& rank_key : info.ranks)
+            rank_keys_.insert(rank_key);
 
         deck_.suits.push_back(std::move(info));
     };
 
-    for (auto const s : standard_suits) add(std::string{to_string(s)}, /*standard=*/true);
+    for (auto const s : standard_suits)
+        add(std::string{to_string(s)}, /*standard=*/true);
 
     for (auto const& key : discovered_suits_)
         if (!suit_from_string(key))
@@ -666,7 +669,8 @@ void reader::build_ranks()
     auto const keys = std::vector<std::string>(rank_keys_.begin(), rank_keys_.end());
     deck_.ranks = deck_.ordered_ranks(keys);
 
-    for (auto& info : deck_.ranks) info.declared.name = get_string(ranks_table[info.key]["name"]);
+    for (auto& info : deck_.ranks)
+        info.declared.name = get_string(ranks_table[info.key]["name"]);
 }
 
 void reader::read_annotations()
@@ -787,7 +791,8 @@ void reader::attach_images(card& c) const
                 declare(variant_key, *annotation.declared.image);
 
     // The unsuffixed artwork first, then the variants by key
-    for (auto& entry : by_variant) std::ranges::move(entry.second, std::back_inserter(c.images));
+    for (auto& entry : by_variant)
+        std::ranges::move(entry.second, std::back_inserter(c.images));
 }
 
 void reader::resolve_default_variant(card& c) const
@@ -897,7 +902,8 @@ std::map<std::string, fs::path> reader::back_artwork() const
     );
 
     for (auto const* const index : ranked)
-        for (auto const& [key, path] : index->card_backs) found.insert_or_assign(key, path);
+        for (auto const& [key, path] : index->card_backs)
+            found.insert_or_assign(key, path);
 
     return found;
 }
@@ -922,8 +928,10 @@ void reader::read_card_backs()
     auto const designs = table()["card_backs"]["designs"];
 
     std::set<std::string> keys;
-    for (auto const& entry : found) keys.insert(entry.first);
-    for (auto const& entry : surrogates) keys.insert(entry.first);
+    for (auto const& entry : found)
+        keys.insert(entry.first);
+    for (auto const& entry : surrogates)
+        keys.insert(entry.first);
 
     if (auto const* const declared = designs.as_table(); declared != nullptr)
         for (auto const& [key, value] : *declared)
@@ -1029,7 +1037,8 @@ void reader::build_variants()
 {
     for (auto& c : deck_.cards)
         // variant_keys() is sorted, so `variants` comes out sorted by key
-        for (auto const& key : c.variant_keys()) c.variants.push_back(make_variant(c, key));
+        for (auto const& key : c.variant_keys())
+            c.variants.push_back(make_variant(c, key));
 }
 
 // The last step of the suit and rank chains

@@ -12,6 +12,7 @@ QualifierAlignment: Right
 BreakBeforeBraces: Allman
 AllowShortFunctionsOnASingleLine: Empty
 AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
 RemoveBracesLLVM: true
 AlignAfterOpenBracket: BlockIndent
 KeepEmptyLines:

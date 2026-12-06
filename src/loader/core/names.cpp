@@ -94,7 +94,8 @@ std::optional<std::string> name_catalog::lookup(std::span<std::string_view const
         return std::nullopt;
 
     auto node = table_[path.front()];
-    for (auto const& key : path.subspan(1)) node = node[key];
+    for (auto const& key : path.subspan(1))
+        node = node[key];
 
     return get_string(node);
 }

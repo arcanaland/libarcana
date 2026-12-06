@@ -57,7 +57,8 @@ std::vector<spec_reference> references_in_sources()
 {
     std::vector<spec_reference> found;
 
-    for (source_line const& line : source_lines()) references_in(line.text, line.where(), found);
+    for (source_line const& line : source_lines())
+        references_in(line.text, line.where(), found);
 
     return found;
 }

@@ -435,9 +435,11 @@ TEST_CASE("a 1.0 deck declares no content rating anywhere", "[deck]")
     for (auto const& c : result->cards())
     {
         CHECK(c.declared.content_rating.empty());
-        for (auto const& v : c.variants) CHECK(v.declared.content_rating.empty());
+        for (auto const& v : c.variants)
+            CHECK(v.declared.content_rating.empty());
     }
-    for (auto const& back : result->card_backs()) CHECK(back.declaration.content_rating.empty());
+    for (auto const& back : result->card_backs())
+        CHECK(back.declaration.content_rating.empty());
 }
 
 TEST_CASE("a 1.0 deck reads alt text from its group tables", "[deck]")

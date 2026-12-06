@@ -217,7 +217,8 @@ std::optional<std::string_view> strip_uri_scheme(std::string_view uri) noexcept
     else
         return std::nullopt;
 
-    while (uri.ends_with('/')) uri.remove_suffix(1);
+    while (uri.ends_with('/'))
+        uri.remove_suffix(1);
 
     return uri;
 }

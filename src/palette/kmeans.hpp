@@ -25,8 +25,7 @@ struct kmeans_options
 };
 
 // Weighted k-means in OKLab:
-// - k-means++ seeding from heaviest color
-// - Lloyd iterations.
+// - k-means++ with seed from most prominent color
 [[nodiscard]] std::vector<swatch> kmeans(std::span<swatch const> colors, kmeans_options options);
 
 }  // namespace arcana::palette

@@ -380,7 +380,8 @@ cards = [{ id = "ace", name = "Ace of Stars" }]
 
     std::vector<std::string> ids;
     ids.reserve(d.cards().size());
-    for (auto const& c : d.cards()) ids.push_back(c.canonical_id());
+    for (auto const& c : d.cards())
+        ids.push_back(c.canonical_id());
 
     REQUIRE(ids.size() == 80);
 

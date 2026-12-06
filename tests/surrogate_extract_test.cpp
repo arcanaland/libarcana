@@ -56,7 +56,8 @@ struct image
             for (int x = 0; x < w; ++x)
             {
                 auto const p = pixel(x, y);
-                for (auto const channel : {p.r, p.g, p.b, p.a}) bytes.push_back(std::byte{channel});
+                for (auto const channel : {p.r, p.g, p.b, p.a})
+                    bytes.push_back(std::byte{channel});
             }
     }
 
@@ -337,7 +338,8 @@ TEST_CASE("the downsampler covers every pixel once", "[surrogate][extract]")
     REQUIRE(result.has_value());
 
     double weight_sum = 0.0;
-    for (double const weight : result->palette_weights) weight_sum += weight;
+    for (double const weight : result->palette_weights)
+        weight_sum += weight;
     CHECK(result->palette.size() == 6);
     CHECK(std::abs(weight_sum - 1.002) < 1e-9);
 }

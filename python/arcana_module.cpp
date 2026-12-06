@@ -373,7 +373,8 @@ NB_MODULE(_core, m)  // NOLINT
         .value("intense", oars_level::intense);
 
     nb::enum_<oars_attribute> attribute_enum(m, "oars_attribute");
-    for (auto const& info : oars_attributes) attribute_enum.value(info.key.data(), info.attribute);
+    for (auto const& info : oars_attributes)
+        attribute_enum.value(info.key.data(), info.attribute);
 
     nb::class_<rating_descriptor>(m, "rating_descriptor")
         .def(nb::init<>())
@@ -383,7 +384,8 @@ NB_MODULE(_core, m)  // NOLINT
 
     nb::class_<oars_rating> oars(m, "oars_rating");
     oars.def(nb::init<>()).def_rw("artwork_complete", &oars_rating::artwork_complete);
-    for (auto const& info : oars_attributes) oars.def_rw(info.key.data(), info.member);
+    for (auto const& info : oars_attributes)
+        oars.def_rw(info.key.data(), info.member);
     oars.def_rw("untyped", &oars_rating::untyped)
         .def("__getitem__", &oars_rating::operator[], nb::arg("attribute"))
         .def(
@@ -871,7 +873,8 @@ NB_MODULE(_core, m)  // NOLINT
         []
         {
             std::vector<rule const*> all;
-            for (auto const& one : rules()) all.push_back(&one);
+            for (auto const& one : rules())
+                all.push_back(&one);
             return all;
         },
         nb::rv_policy::reference

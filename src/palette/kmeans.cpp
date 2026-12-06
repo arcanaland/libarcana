@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <ranges>
 #include <span>
 #include <vector>
 
@@ -150,20 +151,21 @@ std::vector<swatch> kmeans(std::span<swatch const> colors, kmeans_options option
             {.lab = to_oklab(color.color), .weight = static_cast<double>(color.weight)}
         );
 
-    // Ties to the lowest index
-    auto const heaviest = static_cast<std::size_t>(
+    // who's the coolest kid
+    auto const most_popular_color = static_cast<std::size_t>(
         std::distance(colors.begin(), std::ranges::max_element(colors, {}, &swatch::weight))
     );
 
     auto centroids = seeds(
-        points, points[heaviest].lab, std::min(options.k, colors.size()), splitmix64{options.seed}
+        points, points[most_popular_color].lab, std::min(options.k, colors.size()),
+        splitmix64{options.seed}
     );
-    // At least one pass, or nothing is assigned
+
+    // steppin' lloyd
     auto const assignment = lloyd(points, centroids, std::max(options.max_iterations, 1));
 
-    std::vector<swatch> clusters;
-    clusters.reserve(centroids.size());
-    for (auto const& centroid : centroids) clusters.push_back({.color = to_rgb8(centroid)});
+    auto const as_swatch = [](oklab const& centroid) { return swatch{.color = to_rgb8(centroid)}; };
+    auto clusters = centroids | std::views::transform(as_swatch) | std::ranges::to<std::vector>();
 
     // In integers, so the counts are exact
     for (std::size_t i = 0; i < colors.size(); ++i)

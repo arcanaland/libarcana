@@ -23,7 +23,8 @@ std::vector<std::string> keys_of(std::vector<diagnostic> const& found)
 {
     std::vector<std::string> keys;
     keys.reserve(found.size());
-    for (auto const& one : found) keys.push_back(one.key.value_or("<none>"));
+    for (auto const& one : found)
+        keys.push_back(one.key.value_or("<none>"));
 
     return keys;
 }
@@ -32,7 +33,8 @@ std::vector<std::string> paths_of(std::vector<diagnostic> const& found)
 {
     std::vector<std::string> paths;
     paths.reserve(found.size());
-    for (auto const& one : found) paths.push_back(one.path ? one.path->generic_string() : "<none>");
+    for (auto const& one : found)
+        paths.push_back(one.path ? one.path->generic_string() : "<none>");
 
     return paths;
 }

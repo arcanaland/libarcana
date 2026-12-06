@@ -146,7 +146,8 @@ std::size_t take_extensions(std::span<std::string_view const> subtags, std::size
         ++from;
 
         std::size_t const first = from;
-        while (from < subtags.size() && subtags[from].size() >= 2) ++from;
+        while (from < subtags.size() && subtags[from].size() >= 2)
+            ++from;
 
         if (from == first)
             return no_subtag;
@@ -169,7 +170,8 @@ langtag_shape analyze_langtag(std::span<std::string_view const> subtags) noexcep
     if (next < subtags.size() && is_region_subtag(subtags[next]))
         shape.region = next++;
 
-    while (next < subtags.size() && is_variant_subtag(subtags[next])) ++next;
+    while (next < subtags.size() && is_variant_subtag(subtags[next]))
+        ++next;
 
     next = take_extensions(subtags, next);
     if (next == no_subtag)
@@ -188,7 +190,8 @@ std::string map_chars(std::string_view subtag, Transform transform)
 {
     std::string out;
     out.reserve(subtag.size());
-    for (char const c : subtag) out.push_back(transform(c));
+    for (char const c : subtag)
+        out.push_back(transform(c));
 
     return out;
 }
