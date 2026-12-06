@@ -81,6 +81,8 @@ from ._core import (
     surrogate_file,
     to_string,
     validate,
+    write_card_back_surrogate,
+    write_card_surrogate,
 )
 
 __all__ = [
@@ -160,4 +162,6 @@ __all__ = [
     "surrogate_file",
     "to_string",
     "validate",
+    "write_card_back_surrogate",
+    "write_card_surrogate",
 ]

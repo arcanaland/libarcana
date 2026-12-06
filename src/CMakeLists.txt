@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
+# Before the subdirectories: arcana-surrogate names the generated header too
+configure_file(${PROJECT_SOURCE_DIR}/include/arcana/version.hpp.in
+               ${PROJECT_BINARY_DIR}/generated/include/arcana/version.hpp @ONLY)
+
 add_subdirectory(text)
 add_subdirectory(identifiers)
 add_subdirectory(imagesig)
@@ -16,9 +20,6 @@ add_subdirectory(validation)
 
 add_library(arcana)
 add_library(arcana::arcana ALIAS arcana)
-
-configure_file(${PROJECT_SOURCE_DIR}/include/arcana/version.hpp.in
-               ${PROJECT_BINARY_DIR}/generated/include/arcana/version.hpp @ONLY)
 
 target_sources(
     arcana

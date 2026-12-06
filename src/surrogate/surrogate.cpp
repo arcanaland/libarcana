@@ -8,8 +8,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstddef>
-#include <cstdint>
 #include <format>
 #include <fstream>
 #include <optional>
@@ -28,45 +26,11 @@ namespace
 
 namespace fs = std::filesystem;
 
-// #rrggbb
-constexpr std::size_t color_length = 7;
-
 std::unexpected<error> failure(error_code code, fs::path const& path, std::string_view what)
 {
     return std::unexpected(
         error{.code = code, .message = std::format("{}: {}", path.generic_string(), what)}
     );
-}
-
-std::optional<std::uint8_t> lower_hex_digit(char c) noexcept
-{
-    constexpr std::string_view digits = "0123456789abcdef";
-
-    auto const value = digits.find(c);
-    if (value == std::string_view::npos)
-        return std::nullopt;
-
-    return static_cast<std::uint8_t>(value);
-}
-
-// parse a hex #rrggbb into struct
-std::optional<rgb8> parse_color(std::string_view text) noexcept
-{
-    if (text.size() != color_length || text.front() != '#')
-        return std::nullopt;
-
-    std::array<std::uint8_t, 3> channels{};
-    for (std::size_t i = 0; i < channels.size(); ++i)
-    {
-        auto const high = lower_hex_digit(text[1 + (2 * i)]);
-        auto const low = lower_hex_digit(text[2 + (2 * i)]);
-        if (!high || !low)
-            return std::nullopt;
-
-        channels.at(i) = static_cast<std::uint8_t>((*high << 4U) | *low);
-    }
-
-    return rgb8{.r = channels[0], .g = channels[1], .b = channels[2]};
 }
 
 bool is_weight(double value) noexcept
@@ -118,7 +82,7 @@ std::expected<std::vector<rgb8>, error> read_palette(toml::node const* value, fs
         if (text == nullptr)
             return failure(error_code::parse_error, path, "a palette entry is not a string");
 
-        auto const color = parse_color(text->get());
+        auto const color = rgb8::from_hex(text->get());
         if (!color)
             return failure(
                 error_code::parse_error, path,

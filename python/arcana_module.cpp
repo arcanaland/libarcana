@@ -257,6 +257,23 @@ NB_MODULE(_core, m)  // NOLINT
         );
 
     nb::class_<rgb8>(m, "rgb8")
+        .def(
+            "__init__", [](rgb8* self, std::uint8_t r, std::uint8_t g, std::uint8_t b)
+            { new (self) rgb8{.r = r, .g = g, .b = b}; }, nb::arg("r"), nb::arg("g"), nb::arg("b")
+        )
+        .def_static(
+            "from_hex",
+            [](std::string_view text)
+            {
+                auto const color = rgb8::from_hex(text);
+                if (!color)
+                    throw nb::value_error(
+                        std::format("'{}' is not # and six lower-case hex digits", text).c_str()
+                    );
+                return *color;
+            },
+            nb::arg("text")
+        )
         .def_ro("r", &rgb8::r)
         .def_ro("g", &rgb8::g)
         .def_ro("b", &rgb8::b)
@@ -265,14 +282,46 @@ NB_MODULE(_core, m)  // NOLINT
         .def("__repr__", [](rgb8 const& self) { return std::format("rgb8('{}')", self.to_hex()); });
 
     nb::class_<surrogate_file>(m, "surrogate_file")
+        .def(
+            "__init__",
+            [](surrogate_file* self, std::vector<rgb8> palette, std::vector<double> palette_weights,
+               std::optional<std::string> thumbhash)
+            {
+                new (self) surrogate_file{
+                    .palette = std::move(palette),
+                    .palette_weights = std::move(palette_weights),
+                    .thumbhash = std::move(thumbhash),
+                };
+            },
+            nb::arg("palette") = std::vector<rgb8>{},
+            nb::arg("palette_weights") = std::vector<double>{}, nb::arg("thumbhash") = nb::none()
+        )
         .def_ro("palette", &surrogate_file::palette)
         .def_ro("palette_weights", &surrogate_file::palette_weights)
         .def_ro("thumbhash", &surrogate_file::thumbhash)
+        .def("to_toml", [](surrogate_file const& self) { return unwrap(self.to_toml()); })
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
     m.def(
         "read_surrogate_file", [](std::filesystem::path const& path)
         { return unwrap(read_surrogate_file(path)); }, nb::arg("path")
+    );
+
+    m.def(
+        "write_card_surrogate",
+        [](std::filesystem::path const& deck_root, card_id const& id,
+           surrogate_file const& surrogate, std::optional<std::string_view> variant_key)
+        { return unwrap(write_card_surrogate(deck_root, id, surrogate, variant_key)); },
+        nb::arg("deck_root"), nb::arg("id"), nb::arg("surrogate"),
+        nb::arg("variant_key") = nb::none()
+    );
+
+    m.def(
+        "write_card_back_surrogate",
+        [](std::filesystem::path const& deck_root, std::string_view design_key,
+           surrogate_file const& surrogate)
+        { return unwrap(write_card_back_surrogate(deck_root, design_key, surrogate)); },
+        nb::arg("deck_root"), nb::arg("design_key"), nb::arg("surrogate")
     );
 
     // Shape: std::filesystem::path

@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-# The type is in arcana-model's headers, since card.hpp carries it
 arcana_add_internal_library(
     surrogate
-    SOURCES surrogate.cpp
+    BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_BINARY_DIR}/generated/include
+    HEADERS writer.hpp ${PROJECT_BINARY_DIR}/generated/include/arcana/version.hpp
+    SOURCES surrogate.cpp writer.cpp
 )
 
 arcana_link_internal(arcana-surrogate PUBLIC arcana-model)

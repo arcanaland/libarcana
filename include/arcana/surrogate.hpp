@@ -10,10 +10,13 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace arcana
 {
+
+struct card_id;
 
 // One sRGB color
 struct rgb8
@@ -22,8 +25,11 @@ struct rgb8
     std::uint8_t g = 0;
     std::uint8_t b = 0;
 
-    // `#rrggbb`, lower case, as a surrogate file writes it
+    // to #rrggbb
     [[nodiscard]] std::string to_hex() const;
+
+    // from #rrggbb
+    [[nodiscard]] static std::optional<rgb8> from_hex(std::string_view text);
 
     friend bool operator==(rgb8 const&, rgb8 const&) = default;
 };
@@ -40,12 +46,29 @@ struct surrogate_file
     // base64
     std::optional<std::string> thumbhash;
 
+    // The file's text with header
+    [[nodiscard]] std::expected<std::string, error> to_toml() const;
+
     friend bool operator==(surrogate_file const&, surrogate_file const&) = default;
 };
 
 // Reads one surrogate file.
 [[nodiscard]] std::expected<surrogate_file, error> read_surrogate_file(
     std::filesystem::path const& path
+);
+
+// Write a card's surrogate file
+//
+// Returns the path written
+[[nodiscard]] std::expected<std::filesystem::path, error> write_card_surrogate(
+    std::filesystem::path const& deck_root, card_id const& id, surrogate_file const& surrogate,
+    std::optional<std::string_view> variant_key = std::nullopt
+);
+
+// Write a card back design's surrogate
+[[nodiscard]] std::expected<std::filesystem::path, error> write_card_back_surrogate(
+    std::filesystem::path const& deck_root, std::string_view design_key,
+    surrogate_file const& surrogate
 );
 
 }  // namespace arcana
