@@ -39,8 +39,7 @@ double distance2(oklab const& lhs, oklab const& rhs) noexcept
     return (delta_l * delta_l) + (delta_a * delta_a) + (delta_b * delta_b);
 }
 
-// In [0, 1), from the top 53 bits. The engine's output is specified exactly, but
-// <random>'s distributions differ between standard libraries.
+// Next random number
 double next_unit(std::mt19937_64& engine) noexcept
 {
     constexpr unsigned mantissa_shift = 11;

@@ -54,9 +54,7 @@ if findings != []:
     sys.exit(f"expected no findings for {valid.name}, got {findings}")
 
 
-# Palette extraction must be byte-identical on every platform a wheel is built
-# for, and this script is the only place those platforms run library code. The
-# images and texts match tests/surrogate_extract_test.cpp.
+# Palette extraction
 WIDTH, HEIGHT = 300, 450
 
 
@@ -97,9 +95,6 @@ def noise():
     return pixels
 
 
-# Order and small differences are not compared: libm rounds pow and cbrt
-# differently across platforms, which can nudge a channel or reorder
-# near-equal weights.
 CHANNEL_TOLERANCE = 4
 WEIGHT_TOLERANCE = 0.01
 
