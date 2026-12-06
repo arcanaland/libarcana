@@ -381,11 +381,11 @@ TEST_CASE("the golden images extract to fixed palettes", "[surrogate][extract]")
     REQUIRE(gradient_result.has_value());
     INFO(body(*gradient_result));
     CHECK(near_golden(
-        *gradient_result, {{"#c54a76", 0.236},
-                           {"#58866f", 0.2},
-                           {"#60d9a4", 0.199},
-                           {"#483034", 0.192},
-                           {"#d3c0c6", 0.172}}
+        *gradient_result, {{"#96dab8", 0.295},
+                           {"#548e72", 0.204},
+                           {"#db7297", 0.175},
+                           {"#a13a5d", 0.166},
+                           {"#3b3030", 0.16}}
     ));
 
     auto const vignette_result = vignette().extract();
@@ -403,10 +403,10 @@ TEST_CASE("the golden images extract to fixed palettes", "[surrogate][extract]")
     REQUIRE(noise_result.has_value());
     INFO(body(*noise_result));
     CHECK(near_golden(
-        *noise_result, {{"#768c77", 0.252},
+        *noise_result, {{"#768c77", 0.251},
                         {"#997f8e", 0.211},
                         {"#707178", 0.207},
-                        {"#87a67c", 0.173},
+                        {"#87a67c", 0.174},
                         {"#815b8d", 0.157}}
     ));
 }

@@ -3,7 +3,7 @@
 
 arcana_add_internal_library(
     palette
-    HEADERS histogram.hpp kmeans.hpp oklab.hpp splitmix64.hpp
+    HEADERS histogram.hpp kmeans.hpp oklab.hpp
     SOURCES histogram.cpp kmeans.cpp oklab.cpp
 )
 

@@ -4,11 +4,11 @@
 #include "kmeans.hpp"
 
 #include "oklab.hpp"
-#include "splitmix64.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <random>
 #include <ranges>
 #include <span>
 #include <vector>
@@ -39,6 +39,16 @@ double distance2(oklab const& lhs, oklab const& rhs) noexcept
     return (delta_l * delta_l) + (delta_a * delta_a) + (delta_b * delta_b);
 }
 
+// In [0, 1), from the top 53 bits. The engine's output is specified exactly, but
+// <random>'s distributions differ between standard libraries.
+double next_unit(std::mt19937_64& engine) noexcept
+{
+    constexpr unsigned mantissa_shift = 11;
+    constexpr double mantissa_scale = 0x1.0p-53;
+
+    return static_cast<double>(engine() >> mantissa_shift) * mantissa_scale;
+}
+
 // Projection function for a centroid to its squared distance from lab
 auto distance_from(oklab const& lab) noexcept
 {
@@ -61,7 +71,7 @@ std::size_t nearest_index(oklab const& lab, std::span<oklab const> centroids) no
 // seeds for k-means++
 std::vector<oklab> seeds(
     std::vector<weighted_lab> const& points, oklab const& first, std::size_t wanted,
-    splitmix64 random
+    std::mt19937_64 engine
 )
 {
     std::vector<oklab> chosen{first};
@@ -80,7 +90,7 @@ std::vector<oklab> seeds(
         if (total == 0.0)
             break;
 
-        double const target = random.next_unit() * total;
+        double const target = next_unit(engine) * total;
         std::size_t pick = 0;
         double running = 0.0;
         for (std::size_t i = 0; i < points.size(); ++i)
@@ -161,7 +171,7 @@ std::vector<swatch> kmeans(std::span<swatch const> colors, kmeans_options option
 
     auto centroids = seeds(
         points, points[most_popular_color].lab, std::min(options.k, colors.size()),
-        splitmix64{options.seed}
+        std::mt19937_64{options.seed}
     );
 
     // steppin' lloyd

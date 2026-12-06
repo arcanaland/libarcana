@@ -6,7 +6,6 @@
 #include "histogram.hpp"
 #include "kmeans.hpp"
 #include "oklab.hpp"
-#include "splitmix64.hpp"
 
 #include <arcana/color.hpp>
 
@@ -24,7 +23,6 @@ using arcana::palette::kmeans;
 using arcana::palette::merge_by_color;
 using arcana::palette::oklab;
 using arcana::palette::rgba_view;
-using arcana::palette::splitmix64;
 using arcana::palette::swatch;
 
 namespace
@@ -108,16 +106,6 @@ TEST_CASE("OKLab outside the gamut clamps to it", "[palette][oklab]")
 {
     CHECK(oklab{.l = 2.0}.to_rgb8() == white);
     CHECK(oklab{.l = -1.0}.to_rgb8() == black);
-}
-
-TEST_CASE("splitmix64 draws the reference sequence", "[palette][random]")
-{
-    splitmix64 random{0};
-    CHECK(random.next() == 0xe220'a839'7b1d'cdaf);
-    CHECK(random.next() == 0x6e78'9e6a'a1b9'65f4);
-
-    splitmix64 unit{0};
-    CHECK(unit.next_unit() == static_cast<double>(0xe220'a839'7b1d'cdafULL >> 11U) * 0x1.0p-53);
 }
 
 TEST_CASE("merge_by_color sorts and sums duplicate colors", "[palette][histogram]")
