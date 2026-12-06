@@ -46,11 +46,13 @@ inline void references_in(
          at = line.find(needle, at + 1))
     {
         std::size_t start = at;
-        while (start > 0 && is_document_char(line[start - 1])) --start;
+        while (start > 0 && is_document_char(line[start - 1]))
+            --start;
 
         std::size_t const anchor_at = at + needle.size();
         std::size_t end = anchor_at;
-        while (end < line.size() && is_anchor_char(line[end])) ++end;
+        while (end < line.size() && is_anchor_char(line[end]))
+            ++end;
 
         if (start == at || end == anchor_at)
             continue;

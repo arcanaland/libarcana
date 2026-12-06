@@ -63,7 +63,8 @@ inline std::vector<std::string_view> codes_of(std::vector<arcana::diagnostic> co
 {
     std::vector<std::string_view> codes;
     codes.reserve(found.size());
-    for (auto const& one : found) codes.push_back(one.code);
+    for (auto const& one : found)
+        codes.push_back(one.code);
 
     return codes;
 }

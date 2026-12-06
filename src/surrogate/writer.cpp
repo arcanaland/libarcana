@@ -76,7 +76,8 @@ std::expected<weight_text, error> format_weight(double weight)
     if (thousandths == 0)
         return invalid(std::format("palette weight {} rounds to 0.000", weight));
 
-    while (text.size() > 3 && text.back() == '0') text.pop_back();
+    while (text.size() > 3 && text.back() == '0')
+        text.pop_back();
 
     return weight_text{.text = std::move(text), .thousandths = thousandths};
 }

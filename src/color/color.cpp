@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Adam Fidel
 // SPDX-License-Identifier: MIT
 
-#include <arcana/surrogate.hpp>
+#include <arcana/color.hpp>
 
 #include <array>
 #include <cstddef>

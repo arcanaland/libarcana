@@ -3,12 +3,14 @@
 
 #pragma once
 
+#include <arcana/color.hpp>
 #include <arcana/error.hpp>
 
-#include <cstdint>
+#include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -18,20 +20,15 @@ namespace arcana
 
 struct card_id;
 
-// One sRGB color
-struct rgb8
+// Bounds for extract_options::max_colors
+inline constexpr int default_max_colors = 5;
+inline constexpr int max_num_colors = 16;
+
+// For surrogate_file::from_rgba
+struct extract_options
 {
-    std::uint8_t r = 0;
-    std::uint8_t g = 0;
-    std::uint8_t b = 0;
-
-    // to #rrggbb
-    [[nodiscard]] std::string to_hex() const;
-
-    // from #rrggbb
-    [[nodiscard]] static std::optional<rgb8> from_hex(std::string_view text);
-
-    friend bool operator==(rgb8 const&, rgb8 const&) = default;
+    // In [1, max_num_colors]
+    int max_colors = default_max_colors;
 };
 
 // The surrogate TOML file
@@ -48,6 +45,13 @@ struct surrogate_file
 
     // The file's text with header
     [[nodiscard]] std::expected<std::string, error> to_toml() const;
+
+    // Palette from pixel data. Bytes are:
+    // - 8-bit sRGB RGBA (straight alpha)
+    // - Dense row-major
+    [[nodiscard]] static std::expected<surrogate_file, error> from_rgba(
+        std::span<std::byte const> rgba, int width, int height, extract_options options = {}
+    );
 
     friend bool operator==(surrogate_file const&, surrogate_file const&) = default;
 };

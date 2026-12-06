@@ -78,7 +78,8 @@ std::vector<std::string_view> tokenize_spdx(std::string_view text)
         if (text[pos] == '(' || text[pos] == ')')
             ++pos;
         else
-            while (pos < text.size() && !is_break(text[pos])) ++pos;
+            while (pos < text.size() && !is_break(text[pos]))
+                ++pos;
 
         tokens.push_back(text.substr(first, pos - first));
     }

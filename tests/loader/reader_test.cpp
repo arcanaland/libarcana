@@ -55,7 +55,8 @@ std::vector<std::string> canonical_ids(arcana::deck const& d)
 {
     std::vector<std::string> ids;
     ids.reserve(d.cards().size());
-    for (auto const& c : d.cards()) ids.push_back(c.canonical_id());
+    for (auto const& c : d.cards())
+        ids.push_back(c.canonical_id());
 
     return ids;
 }
@@ -1321,7 +1322,8 @@ wands = "Wands"
     SECTION("ranks lists the suits' sequences in order, then keys only a file uses")
     {
         std::vector<std::string> keys;
-        for (auto const& info : deck.ranks()) keys.push_back(info.key);
+        for (auto const& info : deck.ranks())
+            keys.push_back(info.key);
 
         CHECK(
             keys == std::vector<std::string>{
@@ -2122,7 +2124,8 @@ image = "card_backs/classic.png"
 
     REQUIRE(deck.ranks().size() == 14);
     CHECK(deck.ranks().front().key == "ace");
-    for (auto const& info : deck.ranks()) CHECK_FALSE(info.declared.name.has_value());
+    for (auto const& info : deck.ranks())
+        CHECK_FALSE(info.declared.name.has_value());
 
     auto const page =
         std::ranges::find(deck.ranks(), std::string_view{"page"}, &arcana::rank_info::key);

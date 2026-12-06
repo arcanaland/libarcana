@@ -161,3 +161,71 @@ def test_a_refused_surrogate_raises(tmp_path: Path) -> None:
 
     with pytest.raises(arcana.deck_error):
         surrogate.to_toml()
+
+
+def splitmix64(state: int):
+    mask = (1 << 64) - 1
+    while True:
+        state = (state + 0x9E3779B97F4A7C15) & mask
+        z = state
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & mask
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & mask
+        yield z ^ (z >> 31)
+
+
+# The same image as the C++ tests' noise()
+def noise_image() -> bytes:
+    random = splitmix64(42)
+    pixels = bytearray()
+    for _ in range(300 * 450):
+        z = next(random)
+        pixels += bytes((z & 0xFF, (z >> 8) & 0xFF, (z >> 16) & 0xFF, 255))
+    return bytes(pixels)
+
+
+def test_from_rgba_takes_any_buffer() -> None:
+    pixels = bytes([0xFF, 0, 0, 255] * 12 + [0, 0, 0xFF, 255] * 4)
+
+    from_bytes = arcana.surrogate_file.from_rgba(pixels, 4, 4)
+    assert [c.hex for c in from_bytes.palette] == ["#ff0000", "#0000ff"]
+    assert from_bytes.palette_weights == [0.75, 0.25]
+    assert from_bytes.thumbhash is None
+
+    assert arcana.surrogate_file.from_rgba(bytearray(pixels), 4, 4) == from_bytes
+    assert arcana.surrogate_file.from_rgba(memoryview(pixels), 4, 4) == from_bytes
+    rows = memoryview(pixels).cast("B", shape=[4, 4, 4])
+    assert arcana.surrogate_file.from_rgba(rows, 4, 4) == from_bytes
+    assert arcana.surrogate_file.from_rgba(pixels, 16, 1, max_colors=1).palette_weights == [1.0]
+
+
+def test_from_rgba_refusals() -> None:
+    pixels = bytes(16)
+
+    with pytest.raises(arcana.deck_error) as excinfo:
+        arcana.surrogate_file.from_rgba(pixels[:15], 2, 2)
+    assert excinfo.value.code == arcana.error_code.invalid_argument
+
+    with pytest.raises(arcana.deck_error) as excinfo:
+        arcana.surrogate_file.from_rgba(pixels, 2, 2, max_colors=0)
+    assert excinfo.value.code == arcana.error_code.invalid_argument
+
+    with pytest.raises(TypeError):
+        arcana.surrogate_file.from_rgba("not a buffer", 2, 2)  # type: ignore[arg-type]
+
+    with pytest.raises(TypeError):
+        arcana.surrogate_file.from_rgba(memoryview(pixels).cast("I"), 2, 2)
+
+    with pytest.raises(TypeError):
+        arcana.surrogate_file.from_rgba(memoryview(pixels)[::2], 2, 2)
+
+    with pytest.raises(TypeError):
+        arcana.surrogate_file.from_rgba(pixels, 2, 2, 5)  # type: ignore[misc]
+
+
+def test_an_extracted_surrogate_writes_and_reads_back(tmp_path: Path) -> None:
+    surrogate = arcana.surrogate_file.from_rgba(noise_image(), 300, 450)
+    assert len(surrogate.palette) == 5
+    assert sum(surrogate.palette_weights) == pytest.approx(1.0, abs=0.005)
+
+    path = arcana.write_card_surrogate(tmp_path, arcana.card_id.standard_major(0), surrogate)
+    assert arcana.read_surrogate_file(path) == surrogate

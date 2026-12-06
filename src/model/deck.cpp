@@ -114,11 +114,13 @@ std::vector<rank_info> detail::deck_state::ordered_ranks(
     };
 
     for (auto const& info : suits)
-        for (auto const& key : info.ranks) add(key);
+        for (auto const& key : info.ranks)
+            add(key);
 
     auto remaining = std::vector<std::string>(extra_keys.begin(), extra_keys.end());
     std::ranges::sort(remaining);
-    for (auto const& key : remaining) add(key);
+    for (auto const& key : remaining)
+        add(key);
 
     return result;
 }

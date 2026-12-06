@@ -19,6 +19,7 @@ Release description
 ### Added
 
 - Support for reading and writing surrogate files.
+- Extracting a surrogate's palette from RGBA pixels.
 
 ### Changed
 

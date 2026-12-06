@@ -19,6 +19,10 @@ arcana_add_test(surrogate_file_test LIBS arcana::arcana
 # writer.hpp is arcana-surrogate's internal header
 arcana_add_test(surrogate_write_test LIBS arcana::arcana
     INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/loader ${PROJECT_SOURCE_DIR}/src/surrogate)
+arcana_add_test(surrogate_extract_test LIBS arcana::arcana
+    INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/loader)
+# Every header it tests is arcana-palette's internal header
+arcana_add_test(palette_test LIBS arcana::arcana INCLUDES ${PROJECT_SOURCE_DIR}/src/palette)
 # support/empty_deck.hpp reaches for detail::deck_state, which is arcana-model's
 arcana_add_test(deck_test LIBS arcana::arcana
     INCLUDES ${PROJECT_SOURCE_DIR}/src/model)

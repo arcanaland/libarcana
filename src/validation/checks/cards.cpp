@@ -273,7 +273,8 @@ std::optional<std::string> card_of_file(std::filesystem::path const& relative)
         return std::nullopt;
 
     std::vector<std::string> parts;
-    for (auto const& part : relative) parts.push_back(part.string());
+    for (auto const& part : relative)
+        parts.push_back(part.string());
 
     auto const base = before(parts.back(), '.');
 

@@ -202,7 +202,8 @@ void check_ignored_image_root_lookalike(check_context const& ctx)
         // Not data::components_of: this check looks at a lookalike root at any
         // depth, and components_of drops a path deeper than a discovery location
         std::vector<std::string> parts;
-        for (auto const& one : file.relative) parts.push_back(one.string());
+        for (auto const& one : file.relative)
+            parts.push_back(one.string());
 
         // A card subtree needs a directory above it and a file below it.
         if (parts.size() < 3)

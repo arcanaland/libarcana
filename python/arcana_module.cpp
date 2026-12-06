@@ -12,6 +12,7 @@
 #include <arcana/version.hpp>
 
 #include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
 #include <nanobind/operators.h>
 #include <nanobind/stl/filesystem.h>
 #include <nanobind/stl/map.h>
@@ -52,6 +53,8 @@ PyObject* deck_error_type = nullptr;
     PyErr_SetObject(deck_error_type, exception.ptr());
     throw nb::python_error();
 }
+
+using rgba_pixels = nb::ndarray<std::uint8_t const, nb::c_contig, nb::device::cpu>;
 
 template <typename T>
 T unwrap(std::expected<T, error> result)
@@ -300,6 +303,24 @@ NB_MODULE(_core, m)  // NOLINT
         .def_ro("palette_weights", &surrogate_file::palette_weights)
         .def_ro("thumbhash", &surrogate_file::thumbhash)
         .def("to_toml", [](surrogate_file const& self) { return unwrap(self.to_toml()); })
+        .def_static(
+            "from_rgba",
+            [](rgba_pixels const& data, int width, int height, int max_colors)
+            {
+                auto const bytes = std::as_bytes(std::span{data.data(), data.size()});
+                std::expected<surrogate_file, error> result;
+                {
+                    // release the GIL because this might be a while
+                    nb::gil_scoped_release const released;
+                    result = surrogate_file::from_rgba(
+                        bytes, width, height, extract_options{.max_colors = max_colors}
+                    );
+                }
+                return unwrap(std::move(result));
+            },
+            nb::arg("data"), nb::arg("width"), nb::arg("height"), nb::kw_only(),
+            nb::arg("max_colors") = default_max_colors
+        )
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
     m.def(
@@ -352,7 +373,8 @@ NB_MODULE(_core, m)  // NOLINT
         .value("intense", oars_level::intense);
 
     nb::enum_<oars_attribute> attribute_enum(m, "oars_attribute");
-    for (auto const& info : oars_attributes) attribute_enum.value(info.key.data(), info.attribute);
+    for (auto const& info : oars_attributes)
+        attribute_enum.value(info.key.data(), info.attribute);
 
     nb::class_<rating_descriptor>(m, "rating_descriptor")
         .def(nb::init<>())
@@ -362,7 +384,8 @@ NB_MODULE(_core, m)  // NOLINT
 
     nb::class_<oars_rating> oars(m, "oars_rating");
     oars.def(nb::init<>()).def_rw("artwork_complete", &oars_rating::artwork_complete);
-    for (auto const& info : oars_attributes) oars.def_rw(info.key.data(), info.member);
+    for (auto const& info : oars_attributes)
+        oars.def_rw(info.key.data(), info.member);
     oars.def_rw("untyped", &oars_rating::untyped)
         .def("__getitem__", &oars_rating::operator[], nb::arg("attribute"))
         .def(
@@ -850,7 +873,8 @@ NB_MODULE(_core, m)  // NOLINT
         []
         {
             std::vector<rule const*> all;
-            for (auto const& one : rules()) all.push_back(&one);
+            for (auto const& one : rules())
+                all.push_back(&one);
             return all;
         },
         nb::rv_policy::reference

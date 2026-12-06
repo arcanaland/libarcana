@@ -50,7 +50,8 @@ int main(int argc, char** argv)
 
     if (args.front() == "--list")
     {
-        for (auto const& w : workloads()) std::println("{}", w.name);
+        for (auto const& w : workloads())
+            std::println("{}", w.name);
         return EXIT_SUCCESS;
     }
 
@@ -107,7 +108,8 @@ int main(int argc, char** argv)
 
     try
     {
-        for (std::size_t i = 0; i < repeat; ++i) sink += chosen->run(ctx);
+        for (std::size_t i = 0; i < repeat; ++i)
+            sink += chosen->run(ctx);
     }
     catch (std::exception const& e)
     {

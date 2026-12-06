@@ -34,7 +34,8 @@ namespace
 std::string lowered(std::string_view s)
 {
     std::string folded{s};
-    for (auto& c : folded) c = data::to_lower(c);
+    for (auto& c : folded)
+        c = data::to_lower(c);
 
     return folded;
 }
@@ -111,7 +112,8 @@ std::vector<std::string> design_keys(
         if (!back.ignored)
             found.push_back(back.stem);
 
-    for (auto const& [key, image] : declared) found.push_back(key);
+    for (auto const& [key, image] : declared)
+        found.push_back(key);
 
     std::ranges::sort(found);
     auto const dupes = std::ranges::unique(found);
@@ -212,7 +214,8 @@ void collect_from_file(deck_file const& file, std::vector<coined_name>& found)
     // Not data::components_of: a suit directory names a suit however deeply the
     // file below it is nested, and components_of drops a path that deep
     std::vector<std::string> parts;
-    for (auto const& component : file.relative) parts.push_back(component.string());
+    for (auto const& component : file.relative)
+        parts.push_back(component.string());
 
     if (parts.empty())
         return;
@@ -278,7 +281,8 @@ std::vector<card_entry> index_card_entries(toml::table const& doc)
 
         if (auto const* fields = value.as_table())
         {
-            for (auto const& [field, _] : *fields) entry.declared.emplace_back(field.str());
+            for (auto const& [field, _] : *fields)
+                entry.declared.emplace_back(field.str());
 
             if (auto const* image = (*fields)["image"].as_string())
                 entry.image = image->get();
@@ -296,7 +300,8 @@ std::vector<coined_name> coined_names(std::span<deck_file const> files, toml::ta
     collect_declared(doc, found);
 
     // The suits, ranks and custom majors discovered from the file tree
-    for (auto const& file : files) collect_from_file(file, found);
+    for (auto const& file : files)
+        collect_from_file(file, found);
 
     return found;
 }
