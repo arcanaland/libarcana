@@ -14,12 +14,9 @@ Release description
 ### Fixed
 -->
 
-## [Unreleased]
+## [0.5.2] - 2026-12-06
 
-### Added
-
-- Support for reading and writing surrogate files.
-- Extracting a surrogate's palette from RGBA pixels.
+- Support for reading, creating and writing surrogate files.
 
 ### Changed
 
