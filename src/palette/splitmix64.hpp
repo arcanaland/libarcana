@@ -8,8 +8,7 @@
 namespace arcana::palette
 {
 
-// Specified exactly so every platform draws the same numbers, which <random>'s
-// distributions do not promise
+// Platform-agnostic PRNG
 class splitmix64
 {
   public:

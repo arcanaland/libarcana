@@ -21,15 +21,11 @@
 using arcana::rgb8;
 using arcana::palette::histogram;
 using arcana::palette::kmeans;
-using arcana::palette::linear_to_srgb;
 using arcana::palette::merge_by_color;
 using arcana::palette::oklab;
 using arcana::palette::rgba_view;
 using arcana::palette::splitmix64;
-using arcana::palette::srgb_to_linear;
 using arcana::palette::swatch;
-using arcana::palette::to_oklab;
-using arcana::palette::to_rgb8;
 
 namespace
 {
@@ -79,29 +75,13 @@ struct pixels
 
 }  // namespace
 
-TEST_CASE("the sRGB curve round-trips every code", "[palette][oklab]")
-{
-    CHECK(srgb_to_linear(0) == 0.0);
-    CHECK(srgb_to_linear(255) == 1.0);
-
-    for (int code = 0; code < 256; ++code)
-    {
-        INFO("code " << code);
-        auto const c = static_cast<std::uint8_t>(code);
-        CHECK(linear_to_srgb(srgb_to_linear(c)) == c);
-    }
-
-    CHECK(linear_to_srgb(-0.5) == 0);
-    CHECK(linear_to_srgb(1.5) == 255);
-}
-
 TEST_CASE("greys and the cube's corners round-trip through OKLab", "[palette][oklab]")
 {
     for (int v = 0; v < 256; ++v)
     {
         auto const grey = static_cast<std::uint8_t>(v);
         rgb8 const color{.r = grey, .g = grey, .b = grey};
-        CHECK(to_rgb8(to_oklab(color)) == color);
+        CHECK(oklab::from_rgb8(color).to_rgb8() == color);
     }
 
     for (int corner = 0; corner < 8; ++corner)
@@ -111,15 +91,23 @@ TEST_CASE("greys and the cube's corners round-trip through OKLab", "[palette][ok
             .g = static_cast<std::uint8_t>((corner & 2) != 0 ? 255 : 0),
             .b = static_cast<std::uint8_t>((corner & 4) != 0 ? 255 : 0),
         };
-        CHECK(to_rgb8(to_oklab(color)) == color);
+        CHECK(oklab::from_rgb8(color).to_rgb8() == color);
     }
 }
 
 TEST_CASE("OKLab matches the published values", "[palette][oklab]")
 {
-    CHECK(near(to_oklab(rgb8{}), oklab{}));
-    CHECK(near(to_oklab(white), oklab{.l = 0.9999999935, .a = 8.09e-11, .b = 3.73e-8}));
-    CHECK(near(to_oklab(red), oklab{.l = 0.6279553606, .a = 0.2248630611, .b = 0.1258462985}));
+    CHECK(near(oklab::from_rgb8(black), oklab{}));
+    CHECK(near(oklab::from_rgb8(white), oklab{.l = 0.9999999935, .a = 8.09e-11, .b = 3.73e-8}));
+    CHECK(
+        near(oklab::from_rgb8(red), oklab{.l = 0.6279553606, .a = 0.2248630611, .b = 0.1258462985})
+    );
+}
+
+TEST_CASE("OKLab outside the gamut clamps to it", "[palette][oklab]")
+{
+    CHECK(oklab{.l = 2.0}.to_rgb8() == white);
+    CHECK(oklab{.l = -1.0}.to_rgb8() == black);
 }
 
 TEST_CASE("splitmix64 draws the reference sequence", "[palette][random]")

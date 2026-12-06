@@ -15,7 +15,7 @@ namespace arcana::palette
 namespace
 {
 
-// The sRGB transfer function, IEC 61966-2-1
+// The sRGB transfer function IEC 61966-2-1
 constexpr double max_code = 255.0;
 constexpr double encoded_threshold = 0.04045;
 constexpr double linear_threshold = 0.0031308;
@@ -26,13 +26,14 @@ constexpr double gamma = 2.4;
 using vec3 = std::array<double, 3>;
 using mat3 = std::array<vec3, 3>;
 
-// Björn Ottosson's, https://bottosson.github.io/posts/oklab/
+// https://en.wikipedia.org/wiki/Oklab_color_space#Conversion_from_sRGB
 constexpr mat3 linear_to_lms{{
     {0.4122214708, 0.5363325363, 0.0514459929},
     {0.2119034982, 0.6806995451, 0.1073969566},
     {0.0883024619, 0.2817188376, 0.6299787005},
 }};
 
+// https://en.wikipedia.org/wiki/Oklab_color_space#Conversion_from_CIE_XYZ
 constexpr mat3 lms_to_lab{{
     {0.2104542553, 0.7936177850, -0.0040720468},
     {1.9779984951, -2.4285922050, 0.4505937099},
@@ -61,8 +62,7 @@ vec3 times(mat3 const& matrix, vec3 const& vector) noexcept
     return result;
 }
 
-}  // namespace
-
+// sRGB code to linear light in [0, 1]
 double srgb_to_linear(std::uint8_t code) noexcept
 {
     double const encoded = code / max_code;
@@ -72,6 +72,7 @@ double srgb_to_linear(std::uint8_t code) noexcept
     return std::pow((encoded + offset) / (1.0 + offset), gamma);
 }
 
+// Nearest sRGB code to a linear value
 std::uint8_t linear_to_srgb(double linear) noexcept
 {
     linear = std::clamp(linear, 0.0, 1.0);
@@ -82,11 +83,14 @@ std::uint8_t linear_to_srgb(double linear) noexcept
     return static_cast<std::uint8_t>(std::lround(encoded * max_code));
 }
 
-oklab to_oklab(rgb8 color) noexcept
+}  // namespace
+
+oklab oklab::from_rgb8(rgb8 color) noexcept
 {
     vec3 lms = times(
         linear_to_lms, {srgb_to_linear(color.r), srgb_to_linear(color.g), srgb_to_linear(color.b)}
     );
+
     for (auto& channel : lms)
         channel = std::cbrt(channel);
 
@@ -94,9 +98,9 @@ oklab to_oklab(rgb8 color) noexcept
     return oklab{.l = lab[0], .a = lab[1], .b = lab[2]};
 }
 
-rgb8 to_rgb8(oklab color) noexcept
+rgb8 oklab::to_rgb8() const noexcept
 {
-    auto lms = times(lab_to_lms, {color.l, color.a, color.b});
+    auto lms = times(lab_to_lms, {l, a, b});
     for (auto& channel : lms)
         channel = channel * channel * channel;
 

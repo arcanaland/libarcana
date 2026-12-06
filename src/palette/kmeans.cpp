@@ -25,6 +25,11 @@ struct weighted_lab
     double weight = 0.0;
 };
 
+weighted_lab as_point(swatch const& color) noexcept
+{
+    return {.lab = oklab::from_rgb8(color.color), .weight = static_cast<double>(color.weight)};
+}
+
 double distance2(oklab const& lhs, oklab const& rhs) noexcept
 {
     double const delta_l = lhs.l - rhs.l;
@@ -34,23 +39,26 @@ double distance2(oklab const& lhs, oklab const& rhs) noexcept
     return (delta_l * delta_l) + (delta_a * delta_a) + (delta_b * delta_b);
 }
 
-// Ties to the lowest index
-std::size_t nearest(oklab const& lab, std::vector<oklab> const& centroids) noexcept
+// Projection function for a centroid to its squared distance from lab
+auto distance_from(oklab const& lab) noexcept
 {
-    std::size_t best = 0;
-    double best_distance = distance2(lab, centroids[0]);
-    for (std::size_t i = 1; i < centroids.size(); ++i)
-        if (double const d = distance2(lab, centroids[i]); d < best_distance)
-        {
-            best = i;
-            best_distance = d;
-        }
-
-    return best;
+    return [&lab](oklab const& centroid) { return distance2(lab, centroid); };
 }
 
-// k-means++: each further seed drawn with probability weight × D². Stops early
-// once every point is already a seed.
+// How far lab is from its nearest centroid
+double nearest_distance2(oklab const& lab, std::span<oklab const> centroids) noexcept
+{
+    return std::ranges::min(centroids | std::views::transform(distance_from(lab)));
+}
+
+// Which centroid a lab is closest to
+std::size_t nearest_index(oklab const& lab, std::span<oklab const> centroids) noexcept
+{
+    auto const nearest = std::ranges::min_element(centroids, {}, distance_from(lab));
+    return static_cast<std::size_t>(nearest - centroids.begin());
+}
+
+// seeds for k-means++
 std::vector<oklab> seeds(
     std::vector<weighted_lab> const& points, oklab const& first, std::size_t wanted,
     splitmix64 random
@@ -65,7 +73,7 @@ std::vector<oklab> seeds(
         for (std::size_t i = 0; i < points.size(); ++i)
         {
             auto const& point = points[i];
-            scores[i] = point.weight * distance2(point.lab, chosen[nearest(point.lab, chosen)]);
+            scores[i] = point.weight * nearest_distance2(point.lab, chosen);
             total += scores[i];
         }
 
@@ -92,7 +100,7 @@ std::vector<oklab> seeds(
     return chosen;
 }
 
-// Lloyd's algorithm. Moves the centroids; returns each point's cluster.
+// Lloyd's algorithm.
 std::vector<std::size_t> lloyd(
     std::vector<weighted_lab> const& points, std::vector<oklab>& centroids, int max_iterations
 )
@@ -102,13 +110,13 @@ std::vector<std::size_t> lloyd(
     {
         bool changed = false;
         for (std::size_t i = 0; i < points.size(); ++i)
-            if (auto const cluster = nearest(points[i].lab, centroids); cluster != assignment[i])
+            if (auto const cluster = nearest_index(points[i].lab, centroids);
+                cluster != assignment[i])
             {
                 assignment[i] = cluster;
                 changed = true;
             }
 
-        // Exact, so it needs no threshold
         if (!changed)
             break;
 
@@ -144,12 +152,7 @@ std::vector<swatch> kmeans(std::span<swatch const> colors, kmeans_options option
     if (colors.empty())
         return {};
 
-    std::vector<weighted_lab> points;
-    points.reserve(colors.size());
-    for (auto const& color : colors)
-        points.push_back(
-            {.lab = to_oklab(color.color), .weight = static_cast<double>(color.weight)}
-        );
+    auto const points = colors | std::views::transform(as_point) | std::ranges::to<std::vector>();
 
     // who's the coolest kid
     auto const most_popular_color = static_cast<std::size_t>(
@@ -164,10 +167,11 @@ std::vector<swatch> kmeans(std::span<swatch const> colors, kmeans_options option
     // steppin' lloyd
     auto const assignment = lloyd(points, centroids, std::max(options.max_iterations, 1));
 
-    auto const as_swatch = [](oklab const& centroid) { return swatch{.color = to_rgb8(centroid)}; };
+    auto const as_swatch = [](oklab const& centroid)
+    { return swatch{.color = centroid.to_rgb8()}; };
+
     auto clusters = centroids | std::views::transform(as_swatch) | std::ranges::to<std::vector>();
 
-    // In integers, so the counts are exact
     for (std::size_t i = 0; i < colors.size(); ++i)
         clusters[assignment[i]].weight += colors[i].weight;
 

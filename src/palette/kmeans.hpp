@@ -18,7 +18,6 @@ struct kmeans_options
     // Clusters wanted
     std::size_t k = 1;
 
-    // For splitmix64
     std::uint64_t seed = 0;
 
     int max_iterations = 0;
