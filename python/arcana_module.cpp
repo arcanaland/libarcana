@@ -54,7 +54,6 @@ PyObject* deck_error_type = nullptr;
     throw nb::python_error();
 }
 
-// Any C-contiguous uint8 buffer; held for the call
 using rgba_pixels = nb::ndarray<std::uint8_t const, nb::c_contig, nb::device::cpu>;
 
 template <typename T>
@@ -311,6 +310,7 @@ NB_MODULE(_core, m)  // NOLINT
                 auto const bytes = std::as_bytes(std::span{data.data(), data.size()});
                 std::expected<surrogate_file, error> result;
                 {
+                    // release the GIL because this might be a while
                     nb::gil_scoped_release const released;
                     result = surrogate_file::from_rgba(
                         bytes, width, height, extract_options{.max_colors = max_colors}

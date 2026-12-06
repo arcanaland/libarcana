@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include <arcana/surrogate.hpp>
+#include <arcana/color.hpp>
 
 #include <array>
 #include <cstdint>
 
 // Only + - * / here: libm differs across platforms and the output must not.
-namespace arcana::detail
+namespace arcana::palette
 {
 
 struct oklab
@@ -35,4 +35,4 @@ struct oklab
 // Clamped to the sRGB gamut
 [[nodiscard]] rgb8 to_rgb8(oklab color) noexcept;
 
-}  // namespace arcana::detail
+}  // namespace arcana::palette

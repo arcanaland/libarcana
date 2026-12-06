@@ -8,6 +8,8 @@ configure_file(${PROJECT_SOURCE_DIR}/include/arcana/version.hpp.in
 add_subdirectory(text)
 add_subdirectory(identifiers)
 add_subdirectory(imagesig)
+add_subdirectory(color)
+add_subdirectory(palette)
 add_subdirectory(spdx)
 add_subdirectory(bcp47)
 add_subdirectory(uri)
@@ -33,6 +35,7 @@ target_sources(
             ${PROJECT_SOURCE_DIR}/include/arcana/error.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/paths.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/card.hpp
+            ${PROJECT_SOURCE_DIR}/include/arcana/color.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/surrogate.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/deck.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/loader.hpp
@@ -52,6 +55,8 @@ arcana_link_internal(
     PRIVATE
         arcana-identifiers
         arcana-imagesig
+        arcana-color
+        arcana-palette
         arcana-spdx
         arcana-bcp47
         arcana-uri

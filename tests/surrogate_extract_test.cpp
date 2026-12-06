@@ -3,7 +3,6 @@
 
 // Extracting a surrogate from RGBA pixels
 
-#include "oklab.hpp"
 #include "temp_dir.hpp"
 
 #include <arcana/error.hpp>
@@ -12,7 +11,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
-#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -31,11 +29,6 @@ using arcana::max_num_colors;
 using arcana::read_surrogate_file;
 using arcana::rgb8;
 using arcana::surrogate_file;
-using arcana::detail::cube_root;
-using arcana::detail::oklab;
-using arcana::detail::srgb_to_linear_table;
-using arcana::detail::to_oklab;
-using arcana::detail::to_rgb8;
 using arcana_test::temp_dir;
 
 namespace
@@ -99,20 +92,6 @@ constexpr rgb8 red{.r = 255};
 constexpr rgb8 green{.g = 255};
 constexpr rgb8 blue{.b = 255};
 constexpr rgb8 white{.r = 255, .g = 255, .b = 255};
-
-std::int64_t ulps(double lhs, double rhs)
-{
-    return std::bit_cast<std::int64_t>(lhs) - std::bit_cast<std::int64_t>(rhs);
-}
-
-// The cube root, correctly rounded to within an ulp
-double reference_cube_root(double x)
-{
-    long double y = std::cbrt(x);
-    long double const lx = x;
-    y -= ((y * y * y) - lx) / (3.0L * y * y);
-    return static_cast<double>(y);
-}
 
 class splitmix64
 {
@@ -194,73 +173,6 @@ std::string body(surrogate_file const& surrogate)
 }
 
 }  // namespace
-
-TEST_CASE("the transfer table matches the sRGB curve", "[surrogate][extract]")
-{
-    auto const& table = srgb_to_linear_table();
-    for (int code = 0; code < 256; ++code)
-    {
-        long double const c = code / 255.0L;
-        auto const expected =
-            static_cast<double>(c <= 0.04045L ? c / 12.92L : std::pow((c + 0.055L) / 1.055L, 2.4L));
-
-        INFO("code " << code);
-        CHECK(std::abs(ulps(table[static_cast<std::size_t>(code)], expected)) <= 1);
-    }
-}
-
-TEST_CASE("the cube root is within an ulp", "[surrogate][extract]")
-{
-    CHECK(cube_root(0.0) == 0.0);
-    CHECK(cube_root(0.125) == 0.5);
-    CHECK(cube_root(1.0) == 1.0);
-
-    for (int i = 1; i <= 4096; ++i)
-    {
-        double const x = i / 4096.0;
-        INFO("x " << x);
-        CHECK(std::abs(ulps(cube_root(x), reference_cube_root(x))) <= 1);
-    }
-
-    for (double const x : {1e-9, 3.1e-7, 1.5e-5, 0x1.0p-30, std::numeric_limits<double>::min()})
-    {
-        INFO("x " << x);
-        CHECK(std::abs(ulps(cube_root(x), reference_cube_root(x))) <= 1);
-    }
-}
-
-TEST_CASE("greys and the cube's corners round-trip through OKLab", "[surrogate][extract]")
-{
-    for (int v = 0; v < 256; ++v)
-    {
-        auto const grey = static_cast<std::uint8_t>(v);
-        rgb8 const color{.r = grey, .g = grey, .b = grey};
-        CHECK(to_rgb8(to_oklab(color)) == color);
-    }
-
-    for (int corner = 0; corner < 8; ++corner)
-    {
-        rgb8 const color{
-            .r = static_cast<std::uint8_t>((corner & 1) != 0 ? 255 : 0),
-            .g = static_cast<std::uint8_t>((corner & 2) != 0 ? 255 : 0),
-            .b = static_cast<std::uint8_t>((corner & 4) != 0 ? 255 : 0),
-        };
-        CHECK(to_rgb8(to_oklab(color)) == color);
-    }
-}
-
-TEST_CASE("OKLab values are exact", "[surrogate][extract]")
-{
-    CHECK(to_oklab(rgb8{}) == oklab{});
-    CHECK(
-        to_oklab(white) ==
-        oklab{.l = 0x1.ffffffc7f02d2p-1, .a = 0x1.6408dp-34, .b = 0x1.402e309p-25}
-    );
-    CHECK(
-        to_oklab(red) ==
-        oklab{.l = 0x1.41835d725ff11p-1, .a = 0x1.cc85012adabf4p-3, .b = 0x1.01bbb44418e76p-3}
-    );
-}
 
 TEST_CASE("from_rgba refuses bad arguments", "[surrogate][extract]")
 {

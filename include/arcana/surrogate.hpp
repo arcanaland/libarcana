@@ -3,10 +3,10 @@
 
 #pragma once
 
+#include <arcana/color.hpp>
 #include <arcana/error.hpp>
 
 #include <cstddef>
-#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <optional>
@@ -19,22 +19,6 @@ namespace arcana
 {
 
 struct card_id;
-
-// One sRGB color
-struct rgb8
-{
-    std::uint8_t r = 0;
-    std::uint8_t g = 0;
-    std::uint8_t b = 0;
-
-    // to #rrggbb
-    [[nodiscard]] std::string to_hex() const;
-
-    // from #rrggbb
-    [[nodiscard]] static std::optional<rgb8> from_hex(std::string_view text);
-
-    friend bool operator==(rgb8 const&, rgb8 const&) = default;
-};
 
 // Bounds for extract_options::max_colors
 inline constexpr int default_max_colors = 5;

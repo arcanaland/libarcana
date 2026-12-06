@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <iterator>
 
-namespace arcana::detail
+namespace arcana::palette
 {
 
 namespace
@@ -394,4 +394,4 @@ rgb8 to_rgb8(oklab color) noexcept
     return rgb8{.r = code(0), .g = code(1), .b = code(2)};
 }
 
-}  // namespace arcana::detail
+}  // namespace arcana::palette
