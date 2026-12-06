@@ -8,6 +8,3 @@ arcana_add_internal_library(
 )
 
 arcana_link_internal(arcana-palette PUBLIC arcana-color)
-
-# Clang contracts to FMA by default, which changes the extracted palette's bits
-target_compile_options(arcana-palette PRIVATE -ffp-contract=off)

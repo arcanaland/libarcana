@@ -97,26 +97,69 @@ def noise():
     return pixels
 
 
+# Order and small differences are not compared: libm rounds pow and cbrt
+# differently across platforms, which can nudge a channel or reorder
+# near-equal weights.
+CHANNEL_TOLERANCE = 4
+WEIGHT_TOLERANCE = 0.01
+
 golden = {
-    gradient: (
-        'palette = ["#c54a76", "#58866f", "#60d9a4", "#483034", "#d3c0c6"]\n'
-        "palette_weights = [0.236, 0.2, 0.199, 0.192, 0.172]\n"
-    ),
-    vignette: (
-        'palette = ["#47814f", "#5381be", "#9f814d", "#bc81c9", "#e1816c"]\n'
-        "palette_weights = [0.254, 0.252, 0.183, 0.165, 0.145]\n"
-    ),
-    noise: (
-        'palette = ["#768c77", "#997f8e", "#707178", "#87a67c", "#815b8d"]\n'
-        "palette_weights = [0.252, 0.211, 0.207, 0.173, 0.157]\n"
-    ),
+    gradient: [
+        ("#c54a76", 0.236),
+        ("#58866f", 0.2),
+        ("#60d9a4", 0.199),
+        ("#483034", 0.192),
+        ("#d3c0c6", 0.172),
+    ],
+    vignette: [
+        ("#47814f", 0.254),
+        ("#5381be", 0.252),
+        ("#9f814d", 0.183),
+        ("#bc81c9", 0.165),
+        ("#e1816c", 0.145),
+    ],
+    noise: [
+        ("#768c77", 0.252),
+        ("#997f8e", 0.211),
+        ("#707178", 0.207),
+        ("#87a67c", 0.173),
+        ("#815b8d", 0.157),
+    ],
 }
+
+
+def channels(hex_color):
+    return [int(hex_color[i : i + 2], 16) for i in (1, 3, 5)]
+
+
+def near_golden(actual, expected):
+    if len(actual) != len(expected):
+        return False
+    unused = list(actual)
+    for hex_color, weight in expected:
+        match = next(
+            (
+                entry
+                for entry in unused
+                if abs(entry[1] - weight) <= WEIGHT_TOLERANCE
+                and all(
+                    abs(a - e) <= CHANNEL_TOLERANCE
+                    for a, e in zip(channels(entry[0]), channels(hex_color))
+                )
+            ),
+            None,
+        )
+        if match is None:
+            return False
+        unused.remove(match)
+    return True
+
 
 for image, expected in golden.items():
     surrogate = arcana_tarot.surrogate_file.from_rgba(image(), WIDTH, HEIGHT)
-    body = surrogate.to_toml().split("\n", 1)[1]
-    print(f"extracted from {image.__name__} = {body!r}")
-    if body != expected:
-        sys.exit(f"{image.__name__} extracted to {body!r}, expected {expected!r}")
+    actual = [(c.hex, w) for c, w in zip(surrogate.palette, surrogate.palette_weights)]
+    print(f"extracted from {image.__name__} = {actual!r}")
+    if not near_golden(actual, expected):
+        sys.exit(f"{image.__name__} extracted to {actual!r}, expected near {expected!r}")
 
 print("ok")

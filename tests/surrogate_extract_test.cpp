@@ -19,6 +19,7 @@
 #include <limits>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -170,6 +171,50 @@ std::string body(surrogate_file const& surrogate)
     auto const newline = text->find('\n');
     REQUIRE(newline != std::string::npos);
     return text->substr(newline + 1);
+}
+
+
+struct golden_entry
+{
+    std::string_view hex;
+    double weight = 0.0;
+};
+
+// Same length, and each golden entry pairs with its own extracted one, in any
+// order: libm rounds pow and cbrt differently across platforms, which can
+// nudge a channel or reorder near-equal weights.
+bool near_golden(surrogate_file const& actual, std::vector<golden_entry> const& golden)
+{
+    constexpr int channel_tolerance = 4;
+    constexpr double weight_tolerance = 0.01;
+
+    if (actual.palette.size() != golden.size() || actual.palette_weights.size() != golden.size())
+        return false;
+
+    auto const close = [](std::uint8_t lhs, std::uint8_t rhs)
+    { return std::abs(int{lhs} - int{rhs}) <= channel_tolerance; };
+
+    std::vector<bool> used(golden.size());
+    for (auto const& entry : golden)
+    {
+        auto const color = rgb8::from_hex(entry.hex);
+        REQUIRE(color.has_value());
+
+        bool found = false;
+        for (std::size_t i = 0; i < golden.size() && !found; ++i)
+        {
+            auto const& candidate = actual.palette[i];
+            found = !used[i] && close(candidate.r, color->r) && close(candidate.g, color->g) &&
+                    close(candidate.b, color->b) &&
+                    std::abs(actual.palette_weights[i] - entry.weight) <= weight_tolerance;
+            used[i] = used[i] || found;
+        }
+
+        if (!found)
+            return false;
+    }
+
+    return true;
 }
 
 }  // namespace
@@ -328,29 +373,38 @@ TEST_CASE("every extracted surrogate writes and reads back equal", "[surrogate][
     }
 }
 
-TEST_CASE("the golden images extract to fixed text", "[surrogate][extract]")
+TEST_CASE("the golden images extract to fixed palettes", "[surrogate][extract]")
 {
     auto const gradient_result = gradient().extract();
     REQUIRE(gradient_result.has_value());
-    CHECK(
-        body(*gradient_result) ==
-        "palette = [\"#c54a76\", \"#58866f\", \"#60d9a4\", \"#483034\", \"#d3c0c6\"]\n"
-        "palette_weights = [0.236, 0.2, 0.199, 0.192, 0.172]\n"
-    );
+    INFO(body(*gradient_result));
+    CHECK(near_golden(
+        *gradient_result, {{"#c54a76", 0.236},
+                           {"#58866f", 0.2},
+                           {"#60d9a4", 0.199},
+                           {"#483034", 0.192},
+                           {"#d3c0c6", 0.172}}
+    ));
 
     auto const vignette_result = vignette().extract();
     REQUIRE(vignette_result.has_value());
-    CHECK(
-        body(*vignette_result) ==
-        "palette = [\"#47814f\", \"#5381be\", \"#9f814d\", \"#bc81c9\", \"#e1816c\"]\n"
-        "palette_weights = [0.254, 0.252, 0.183, 0.165, 0.145]\n"
-    );
+    INFO(body(*vignette_result));
+    CHECK(near_golden(
+        *vignette_result, {{"#47814f", 0.254},
+                           {"#5381be", 0.252},
+                           {"#9f814d", 0.183},
+                           {"#bc81c9", 0.165},
+                           {"#e1816c", 0.145}}
+    ));
 
     auto const noise_result = noise().extract();
     REQUIRE(noise_result.has_value());
-    CHECK(
-        body(*noise_result) ==
-        "palette = [\"#768c77\", \"#997f8e\", \"#707178\", \"#87a67c\", \"#815b8d\"]\n"
-        "palette_weights = [0.252, 0.211, 0.207, 0.173, 0.157]\n"
-    );
+    INFO(body(*noise_result));
+    CHECK(near_golden(
+        *noise_result, {{"#768c77", 0.252},
+                        {"#997f8e", 0.211},
+                        {"#707178", 0.207},
+                        {"#87a67c", 0.173},
+                        {"#815b8d", 0.157}}
+    ));
 }

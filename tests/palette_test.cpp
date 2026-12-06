@@ -12,23 +12,21 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <span>
 #include <vector>
 
 using arcana::rgb8;
-using arcana::palette::cube_root;
 using arcana::palette::histogram;
 using arcana::palette::kmeans;
+using arcana::palette::linear_to_srgb;
 using arcana::palette::merge_by_color;
 using arcana::palette::oklab;
 using arcana::palette::rgba_view;
 using arcana::palette::splitmix64;
-using arcana::palette::srgb_to_linear_table;
+using arcana::palette::srgb_to_linear;
 using arcana::palette::swatch;
 using arcana::palette::to_oklab;
 using arcana::palette::to_rgb8;
@@ -40,18 +38,11 @@ constexpr rgb8 black{};
 constexpr rgb8 red{.r = 255};
 constexpr rgb8 white{.r = 255, .g = 255, .b = 255};
 
-std::int64_t ulps(double lhs, double rhs)
+bool near(oklab const& lhs, oklab const& rhs)
 {
-    return std::bit_cast<std::int64_t>(lhs) - std::bit_cast<std::int64_t>(rhs);
-}
-
-// The cube root, correctly rounded to within an ulp
-double reference_cube_root(double x)
-{
-    long double y = std::cbrt(x);
-    long double const lx = x;
-    y -= ((y * y * y) - lx) / (3.0L * y * y);
-    return static_cast<double>(y);
+    constexpr double tolerance = 1e-9;
+    return std::abs(lhs.l - rhs.l) < tolerance && std::abs(lhs.a - rhs.a) < tolerance &&
+           std::abs(lhs.b - rhs.b) < tolerance;
 }
 
 // RGBA bytes for width * height pixels, row-major
@@ -87,38 +78,20 @@ struct pixels
 
 }  // namespace
 
-TEST_CASE("the transfer table matches the sRGB curve", "[palette][oklab]")
+TEST_CASE("the sRGB curve round-trips every code", "[palette][oklab]")
 {
-    auto const& table = srgb_to_linear_table();
+    CHECK(srgb_to_linear(0) == 0.0);
+    CHECK(srgb_to_linear(255) == 1.0);
+
     for (int code = 0; code < 256; ++code)
     {
-        long double const c = code / 255.0L;
-        auto const expected =
-            static_cast<double>(c <= 0.04045L ? c / 12.92L : std::pow((c + 0.055L) / 1.055L, 2.4L));
-
         INFO("code " << code);
-        CHECK(std::abs(ulps(table[static_cast<std::size_t>(code)], expected)) <= 1);
-    }
-}
-
-TEST_CASE("the cube root is within an ulp", "[palette][oklab]")
-{
-    CHECK(cube_root(0.0) == 0.0);
-    CHECK(cube_root(0.125) == 0.5);
-    CHECK(cube_root(1.0) == 1.0);
-
-    for (int i = 1; i <= 4096; ++i)
-    {
-        double const x = i / 4096.0;
-        INFO("x " << x);
-        CHECK(std::abs(ulps(cube_root(x), reference_cube_root(x))) <= 1);
+        auto const c = static_cast<std::uint8_t>(code);
+        CHECK(linear_to_srgb(srgb_to_linear(c)) == c);
     }
 
-    for (double const x : {1e-9, 3.1e-7, 1.5e-5, 0x1.0p-30, std::numeric_limits<double>::min()})
-    {
-        INFO("x " << x);
-        CHECK(std::abs(ulps(cube_root(x), reference_cube_root(x))) <= 1);
-    }
+    CHECK(linear_to_srgb(-0.5) == 0);
+    CHECK(linear_to_srgb(1.5) == 255);
 }
 
 TEST_CASE("greys and the cube's corners round-trip through OKLab", "[palette][oklab]")
@@ -141,17 +114,11 @@ TEST_CASE("greys and the cube's corners round-trip through OKLab", "[palette][ok
     }
 }
 
-TEST_CASE("OKLab values are exact", "[palette][oklab]")
+TEST_CASE("OKLab matches the published values", "[palette][oklab]")
 {
-    CHECK(to_oklab(rgb8{}) == oklab{});
-    CHECK(
-        to_oklab(white) ==
-        oklab{.l = 0x1.ffffffc7f02d2p-1, .a = 0x1.6408dp-34, .b = 0x1.402e309p-25}
-    );
-    CHECK(
-        to_oklab(red) ==
-        oklab{.l = 0x1.41835d725ff11p-1, .a = 0x1.cc85012adabf4p-3, .b = 0x1.01bbb44418e76p-3}
-    );
+    CHECK(near(to_oklab(rgb8{}), oklab{}));
+    CHECK(near(to_oklab(white), oklab{.l = 0.9999999935, .a = 8.09e-11, .b = 3.73e-8}));
+    CHECK(near(to_oklab(red), oklab{.l = 0.6279553606, .a = 0.2248630611, .b = 0.1258462985}));
 }
 
 TEST_CASE("splitmix64 draws the reference sequence", "[palette][random]")

@@ -12,7 +12,6 @@
 #include <span>
 #include <vector>
 
-// Every sum below runs in list order: reordering one changes the result's bits.
 namespace arcana::palette
 {
 

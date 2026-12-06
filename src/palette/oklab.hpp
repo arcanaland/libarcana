@@ -5,10 +5,8 @@
 
 #include <arcana/color.hpp>
 
-#include <array>
 #include <cstdint>
 
-// Only + - * / here: libm differs across platforms and the output must not.
 namespace arcana::palette
 {
 
@@ -21,13 +19,10 @@ struct oklab
     friend bool operator==(oklab const&, oklab const&) = default;
 };
 
-// sRGB code to linear light
-[[nodiscard]] std::array<double, 256> const& srgb_to_linear_table() noexcept;
+// sRGB code to linear light in [0, 1]
+[[nodiscard]] double srgb_to_linear(std::uint8_t code) noexcept;
 
-// For value in [0, 1]
-[[nodiscard]] double cube_root(double value) noexcept;
-
-// Closest code to a linear value, ties to the lower
+// Nearest sRGB code to a linear value, clamped to [0, 1] first
 [[nodiscard]] std::uint8_t linear_to_srgb(double linear) noexcept;
 
 [[nodiscard]] oklab to_oklab(rgb8 color) noexcept;
