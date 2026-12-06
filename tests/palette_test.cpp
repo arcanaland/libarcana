@@ -24,12 +24,12 @@ using arcana::rgb8;
 using arcana::palette::cube_root;
 using arcana::palette::histogram;
 using arcana::palette::kmeans;
+using arcana::palette::merge_by_color;
 using arcana::palette::oklab;
 using arcana::palette::rgba_view;
 using arcana::palette::splitmix64;
 using arcana::palette::srgb_to_linear_table;
 using arcana::palette::swatch;
-using arcana::palette::tallied;
 using arcana::palette::to_oklab;
 using arcana::palette::to_rgb8;
 
@@ -164,16 +164,16 @@ TEST_CASE("splitmix64 draws the reference sequence", "[palette][random]")
     CHECK(unit.next_unit() == static_cast<double>(0xe220'a839'7b1d'cdafULL >> 11U) * 0x1.0p-53);
 }
 
-TEST_CASE("tallied sorts and sums duplicate colors", "[palette][histogram]")
+TEST_CASE("merge_by_color sorts and sums duplicate colors", "[palette][histogram]")
 {
     CHECK(
-        tallied(
+        merge_by_color(
             {{.color = white, .weight = 1},
              {.color = red, .weight = 2},
              {.color = white, .weight = 3}}
         ) == std::vector<swatch>{{.color = red, .weight = 2}, {.color = white, .weight = 4}}
     );
-    CHECK(tallied({}).empty());
+    CHECK(merge_by_color({}).empty());
 }
 
 TEST_CASE("a small image counts each pixel once", "[palette][histogram]")
@@ -222,7 +222,7 @@ TEST_CASE("k-means keeps each color when k covers them", "[palette][kmeans]")
     auto const clusters = kmeans(colors, {.k = 8, .seed = 1, .max_iterations = 64});
     REQUIRE(clusters.size() == 3);
     CHECK(clusters[0] == swatch{.color = red, .weight = 5});
-    CHECK(tallied(clusters) == colors);
+    CHECK(merge_by_color(clusters) == colors);
 }
 
 TEST_CASE("k-means groups nearby colors", "[palette][kmeans]")

@@ -11,6 +11,8 @@
 #include <cstdint>
 #include <expected>
 #include <format>
+#include <numeric>
+#include <ranges>
 #include <span>
 #include <string>
 #include <utility>
@@ -37,11 +39,21 @@ std::unexpected<error> invalid(std::string message)
     );
 }
 
-// Clusters as shares of total in thousandths, heaviest first
-surrogate_file weighed(std::vector<swatch> clusters, std::uint64_t total)
+// count / total in thousandths
+std::uint64_t per_mille_share(std::uint64_t count, std::uint64_t total) noexcept
 {
-    // Centroids can land on the same rgb8
-    clusters = palette::tallied(std::move(clusters));
+    return ((count * 2 * per_mille) + total) / (2 * total);
+}
+
+surrogate_file to_surrogate_file(std::vector<swatch>&& clusters)
+{
+    // merge again in case centroids hit the same color
+    clusters = palette::merge_by_color(std::move(clusters));
+
+    // compute total weight
+    auto const weights = clusters | std::views::transform(&swatch::weight);
+    auto const total = std::accumulate(weights.begin(), weights.end(), std::uint64_t{0});
+
     std::ranges::sort(
         clusters, [](swatch const& lhs, swatch const& rhs)
         { return lhs.weight != rhs.weight ? lhs.weight > rhs.weight : lhs.color < rhs.color; }
@@ -50,8 +62,7 @@ surrogate_file weighed(std::vector<swatch> clusters, std::uint64_t total)
     surrogate_file result;
     for (auto const& cluster : clusters)
     {
-        // Rounded half up
-        auto const thousandths = ((cluster.weight * 2 * per_mille) + total) / (2 * total);
+        auto const thousandths = per_mille_share(cluster.weight, total);
         if (thousandths == 0)
             continue;
 
@@ -88,6 +99,8 @@ std::expected<surrogate_file, error> surrogate_file::from_rgba(
         );
 
     // valid pixels at this point
+
+    // create a histogram of colors
     auto const colors = palette::histogram(
         {.bytes = rgba, .width = columns, .height = rows},
         {.max_side = max_side, .min_alpha = min_alpha}
@@ -96,16 +109,14 @@ std::expected<surrogate_file, error> surrogate_file::from_rgba(
     if (colors.empty())
         return surrogate_file{};
 
+    // create clustors from the swatches
     auto clusters = palette::kmeans(
         colors, {.k = static_cast<std::size_t>(options.max_colors),
                  .seed = seed,
                  .max_iterations = max_iterations}
     );
 
-    std::uint64_t total = 0;
-    for (auto const& color : colors) total += color.weight;
-
-    return weighed(std::move(clusters), total);
+    return to_surrogate_file(std::move(clusters));
 }
 
 }  // namespace arcana

@@ -13,7 +13,7 @@
 namespace arcana::palette
 {
 
-// A color and how many source pixels it stands for
+// color + how many pixels it represents
 struct swatch
 {
     rgb8 color;
@@ -22,8 +22,7 @@ struct swatch
     friend bool operator==(swatch const&, swatch const&) = default;
 };
 
-// 8-bit sRGB RGBA, straight alpha, dense rows, top first.
-// The caller checks that bytes holds width * height pixels.
+// 8-bit sRGB RGBA
 struct rgba_view
 {
     std::span<std::byte const> bytes;
@@ -33,19 +32,17 @@ struct rgba_view
 
 struct histogram_options
 {
-    // Box-filter down so the longer side is at most this
+    // when downsampling
     std::size_t max_side = 0;
 
-    // Pixels below this alpha are not counted
+    // reject transparent pixels
     std::byte min_alpha{0};
 };
 
-// The counted pixels' colors, unique and ascending, after downsampling.
-// A downsampled pixel averages its counted source pixels in code values and
-// weighs as many as it averaged.
+// Count colors in patches of an image
 [[nodiscard]] std::vector<swatch> histogram(rgba_view image, histogram_options options);
 
-// Unique colors ascending, weights summed
-[[nodiscard]] std::vector<swatch> tallied(std::vector<swatch> swatches);
+// Merge adjacent swatches that are the same color
+[[nodiscard]] std::vector<swatch> merge_by_color(std::vector<swatch> swatches);
 
 }  // namespace arcana::palette

@@ -19,7 +19,7 @@ namespace arcana::palette
 namespace
 {
 
-struct point
+struct weighted_lab
 {
     oklab lab;
     double weight = 0.0;
@@ -52,20 +52,20 @@ std::size_t nearest(oklab const& lab, std::vector<oklab> const& centroids) noexc
 // k-means++: each further seed drawn with probability weight × D². Stops early
 // once every point is already a seed.
 std::vector<oklab> seeds(
-    std::vector<point> const& points, std::size_t first, std::size_t wanted, std::uint64_t seed
+    std::vector<weighted_lab> const& points, oklab const& first, std::size_t wanted,
+    splitmix64 random
 )
 {
-    std::vector<oklab> chosen{points[first].lab};
+    std::vector<oklab> chosen{first};
 
-    splitmix64 random{seed};
     std::vector<double> scores(points.size());
     while (chosen.size() < wanted)
     {
         double total = 0.0;
         for (std::size_t i = 0; i < points.size(); ++i)
         {
-            auto const& p = points[i];
-            scores[i] = p.weight * distance2(p.lab, chosen[nearest(p.lab, chosen)]);
+            auto const& point = points[i];
+            scores[i] = point.weight * distance2(point.lab, chosen[nearest(point.lab, chosen)]);
             total += scores[i];
         }
 
@@ -94,7 +94,7 @@ std::vector<oklab> seeds(
 
 // Lloyd's algorithm. Moves the centroids; returns each point's cluster.
 std::vector<std::size_t> lloyd(
-    std::vector<point> const& points, std::vector<oklab>& centroids, int max_iterations
+    std::vector<weighted_lab> const& points, std::vector<oklab>& centroids, int max_iterations
 )
 {
     std::vector<std::size_t> assignment(points.size(), centroids.size());
@@ -116,12 +116,12 @@ std::vector<std::size_t> lloyd(
         std::vector<double> weights(centroids.size());
         for (std::size_t i = 0; i < points.size(); ++i)
         {
-            auto const& p = points[i];
+            auto const& point = points[i];
             auto& sum = sums[assignment[i]];
-            sum.l += p.weight * p.lab.l;
-            sum.a += p.weight * p.lab.a;
-            sum.b += p.weight * p.lab.b;
-            weights[assignment[i]] += p.weight;
+            sum.l += point.weight * point.lab.l;
+            sum.a += point.weight * point.lab.a;
+            sum.b += point.weight * point.lab.b;
+            weights[assignment[i]] += point.weight;
         }
 
         // An empty cluster keeps its centroid
@@ -144,7 +144,7 @@ std::vector<swatch> kmeans(std::span<swatch const> colors, kmeans_options option
     if (colors.empty())
         return {};
 
-    std::vector<point> points;
+    std::vector<weighted_lab> points;
     points.reserve(colors.size());
     for (auto const& color : colors)
         points.push_back(
@@ -156,7 +156,9 @@ std::vector<swatch> kmeans(std::span<swatch const> colors, kmeans_options option
         std::distance(colors.begin(), std::ranges::max_element(colors, {}, &swatch::weight))
     );
 
-    auto centroids = seeds(points, heaviest, std::min(options.k, colors.size()), options.seed);
+    auto centroids = seeds(
+        points, points[heaviest].lab, std::min(options.k, colors.size()), splitmix64{options.seed}
+    );
     // At least one pass, or nothing is assigned
     auto const assignment = lloyd(points, centroids, std::max(options.max_iterations, 1));
 

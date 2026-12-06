@@ -17,7 +17,7 @@ namespace
 
 constexpr std::size_t channels = 4;
 
-// One output side; unchanged when the image already fits
+// One output side
 std::size_t scaled(std::size_t side, std::size_t longer, std::size_t max_side) noexcept
 {
     if (longer <= max_side)
@@ -60,6 +60,8 @@ std::vector<swatch> histogram(rgba_view image, histogram_options options)
                     auto const pixel =
                         image.bytes.subspan(((row * image.width) + column) * channels)
                             .first<channels>();
+
+                    // reject transparent pixels
                     if (pixel[3] < options.min_alpha)
                         continue;
 
@@ -82,10 +84,10 @@ std::vector<swatch> histogram(rgba_view image, histogram_options options)
         }
     }
 
-    return tallied(std::move(swatches));
+    return merge_by_color(std::move(swatches));
 }
 
-std::vector<swatch> tallied(std::vector<swatch> swatches)
+std::vector<swatch> merge_by_color(std::vector<swatch> swatches)
 {
     std::ranges::sort(swatches, {}, &swatch::color);
 
