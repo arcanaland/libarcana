@@ -5,10 +5,12 @@
 
 #include <arcana/error.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,6 +36,13 @@ struct rgb8
     friend bool operator==(rgb8 const&, rgb8 const&) = default;
 };
 
+// For surrogate_file::from_rgba
+struct extract_options
+{
+    // In [1, 16]
+    int max_colors = 5;  // NOLINT(readability-magic-numbers)
+};
+
 // The surrogate TOML file
 struct surrogate_file
 {
@@ -48,6 +57,12 @@ struct surrogate_file
 
     // The file's text with header
     [[nodiscard]] std::expected<std::string, error> to_toml() const;
+
+    // Palette from 8-bit sRGB RGBA, straight alpha, packed rows, top first.
+    // Identical output on every platform.
+    [[nodiscard]] static std::expected<surrogate_file, error> from_rgba(
+        std::span<std::byte const> rgba, int width, int height, extract_options options = {}
+    );
 
     friend bool operator==(surrogate_file const&, surrogate_file const&) = default;
 };
