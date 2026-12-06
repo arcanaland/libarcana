@@ -12,6 +12,7 @@
 #include <arcana/version.hpp>
 
 #include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
 #include <nanobind/operators.h>
 #include <nanobind/stl/filesystem.h>
 #include <nanobind/stl/map.h>
@@ -53,34 +54,8 @@ PyObject* deck_error_type = nullptr;
     throw nb::python_error();
 }
 
-// A buffer-protocol view, released on scope exit
-class held_buffer
-{
-  public:
-    explicit held_buffer(nb::handle source)
-    {
-        if (PyObject_GetBuffer(source.ptr(), &view_, PyBUF_SIMPLE) != 0)
-            throw nb::python_error();
-    }
-
-    ~held_buffer()
-    {
-        PyBuffer_Release(&view_);
-    }
-
-    held_buffer(held_buffer const&) = delete;
-    held_buffer& operator=(held_buffer const&) = delete;
-    held_buffer(held_buffer&&) = delete;
-    held_buffer& operator=(held_buffer&&) = delete;
-
-    [[nodiscard]] std::span<std::byte const> bytes() const noexcept
-    {
-        return {static_cast<std::byte const*>(view_.buf), static_cast<std::size_t>(view_.len)};
-    }
-
-  private:
-    Py_buffer view_{};
-};
+// Any C-contiguous uint8 buffer; held for the call
+using rgba_pixels = nb::ndarray<std::uint8_t const, nb::c_contig, nb::device::cpu>;
 
 template <typename T>
 T unwrap(std::expected<T, error> result)
@@ -331,20 +306,20 @@ NB_MODULE(_core, m)  // NOLINT
         .def("to_toml", [](surrogate_file const& self) { return unwrap(self.to_toml()); })
         .def_static(
             "from_rgba",
-            [](nb::object const& data, int width, int height, int max_colors)
+            [](rgba_pixels const& data, int width, int height, int max_colors)
             {
-                held_buffer const buffer{data};
+                auto const bytes = std::as_bytes(std::span{data.data(), data.size()});
                 std::expected<surrogate_file, error> result;
                 {
                     nb::gil_scoped_release const released;
                     result = surrogate_file::from_rgba(
-                        buffer.bytes(), width, height, extract_options{.max_colors = max_colors}
+                        bytes, width, height, extract_options{.max_colors = max_colors}
                     );
                 }
                 return unwrap(std::move(result));
             },
             nb::arg("data"), nb::arg("width"), nb::arg("height"), nb::kw_only(),
-            nb::arg("max_colors") = 5
+            nb::arg("max_colors") = default_max_colors
         )
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 

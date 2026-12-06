@@ -36,11 +36,15 @@ struct rgb8
     friend bool operator==(rgb8 const&, rgb8 const&) = default;
 };
 
+// Bounds for extract_options::max_colors
+inline constexpr int default_max_colors = 5;
+inline constexpr int max_num_colors = 16;
+
 // For surrogate_file::from_rgba
 struct extract_options
 {
-    // In [1, 16]
-    int max_colors = 5;  // NOLINT(readability-magic-numbers)
+    // In [1, max_num_colors]
+    int max_colors = default_max_colors;
 };
 
 // The surrogate TOML file
@@ -58,8 +62,9 @@ struct surrogate_file
     // The file's text with header
     [[nodiscard]] std::expected<std::string, error> to_toml() const;
 
-    // Palette from 8-bit sRGB RGBA, straight alpha, packed rows, top first.
-    // Identical output on every platform.
+    // Palette from pixel data. Bytes are:
+    // - 8-bit sRGB RGBA (straight alpha)
+    // - Dense row-major
     [[nodiscard]] static std::expected<surrogate_file, error> from_rgba(
         std::span<std::byte const> rgba, int width, int height, extract_options options = {}
     );

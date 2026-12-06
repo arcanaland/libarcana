@@ -193,6 +193,8 @@ def test_from_rgba_takes_any_buffer() -> None:
 
     assert arcana.surrogate_file.from_rgba(bytearray(pixels), 4, 4) == from_bytes
     assert arcana.surrogate_file.from_rgba(memoryview(pixels), 4, 4) == from_bytes
+    rows = memoryview(pixels).cast("B", shape=[4, 4, 4])
+    assert arcana.surrogate_file.from_rgba(rows, 4, 4) == from_bytes
     assert arcana.surrogate_file.from_rgba(pixels, 16, 1, max_colors=1).palette_weights == [1.0]
 
 
@@ -209,6 +211,12 @@ def test_from_rgba_refusals() -> None:
 
     with pytest.raises(TypeError):
         arcana.surrogate_file.from_rgba("not a buffer", 2, 2)  # type: ignore[arg-type]
+
+    with pytest.raises(TypeError):
+        arcana.surrogate_file.from_rgba(memoryview(pixels).cast("I"), 2, 2)
+
+    with pytest.raises(TypeError):
+        arcana.surrogate_file.from_rgba(memoryview(pixels)[::2], 2, 2)
 
     with pytest.raises(TypeError):
         arcana.surrogate_file.from_rgba(pixels, 2, 2, 5)  # type: ignore[misc]

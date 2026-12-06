@@ -24,8 +24,10 @@
 #include <utility>
 #include <vector>
 
+using arcana::default_max_colors;
 using arcana::error_code;
 using arcana::extract_options;
+using arcana::max_num_colors;
 using arcana::read_surrogate_file;
 using arcana::rgb8;
 using arcana::surrogate_file;
@@ -64,7 +66,9 @@ struct image
             }
     }
 
-    [[nodiscard]] std::expected<surrogate_file, arcana::error> extract(int max_colors = 5) const
+    [[nodiscard]] std::expected<surrogate_file, arcana::error> extract(
+        int max_colors = default_max_colors
+    ) const
     {
         return surrogate_file::from_rgba(
             bytes, width, height, extract_options{.max_colors = max_colors}
@@ -282,10 +286,10 @@ TEST_CASE("from_rgba refuses bad arguments", "[surrogate][extract]")
         )
     );
     refused(surrogate_file::from_rgba(four, 2, 2, {.max_colors = 0}));
-    refused(surrogate_file::from_rgba(four, 2, 2, {.max_colors = 17}));
+    refused(surrogate_file::from_rgba(four, 2, 2, {.max_colors = max_num_colors + 1}));
 
     CHECK(surrogate_file::from_rgba(four, 2, 2, {.max_colors = 1}).has_value());
-    CHECK(surrogate_file::from_rgba(four, 2, 2, {.max_colors = 16}).has_value());
+    CHECK(surrogate_file::from_rgba(four, 2, 2, {.max_colors = max_num_colors}).has_value());
 }
 
 TEST_CASE("an image with no counted pixels is an empty surrogate", "[surrogate][extract]")

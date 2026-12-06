@@ -24,7 +24,6 @@ namespace
 using detail::oklab;
 
 constexpr std::size_t max_side = 160;
-constexpr int max_max_colors = 16;
 constexpr int max_iterations = 64;
 constexpr std::byte min_alpha{128};
 constexpr std::uint64_t seed = 0x6172'6361'6e61'0001;
@@ -352,9 +351,9 @@ std::expected<surrogate_file, error> surrogate_file::from_rgba(
     if (width <= 0 || height <= 0)
         return invalid(std::format("image size {} x {} is not positive", width, height));
 
-    if (options.max_colors < 1 || options.max_colors > max_max_colors)
+    if (options.max_colors < 1 || options.max_colors > max_num_colors)
         return invalid(
-            std::format("max_colors {} is not in [1, {}]", options.max_colors, max_max_colors)
+            std::format("max_colors {} is not in [1, {}]", options.max_colors, max_num_colors)
         );
 
     // Divided rather than multiplied, which could overflow
