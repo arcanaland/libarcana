@@ -53,6 +53,35 @@ PyObject* deck_error_type = nullptr;
     throw nb::python_error();
 }
 
+// A buffer-protocol view, released on scope exit
+class held_buffer
+{
+  public:
+    explicit held_buffer(nb::handle source)
+    {
+        if (PyObject_GetBuffer(source.ptr(), &view_, PyBUF_SIMPLE) != 0)
+            throw nb::python_error();
+    }
+
+    ~held_buffer()
+    {
+        PyBuffer_Release(&view_);
+    }
+
+    held_buffer(held_buffer const&) = delete;
+    held_buffer& operator=(held_buffer const&) = delete;
+    held_buffer(held_buffer&&) = delete;
+    held_buffer& operator=(held_buffer&&) = delete;
+
+    [[nodiscard]] std::span<std::byte const> bytes() const noexcept
+    {
+        return {static_cast<std::byte const*>(view_.buf), static_cast<std::size_t>(view_.len)};
+    }
+
+  private:
+    Py_buffer view_{};
+};
+
 template <typename T>
 T unwrap(std::expected<T, error> result)
 {
@@ -300,6 +329,23 @@ NB_MODULE(_core, m)  // NOLINT
         .def_ro("palette_weights", &surrogate_file::palette_weights)
         .def_ro("thumbhash", &surrogate_file::thumbhash)
         .def("to_toml", [](surrogate_file const& self) { return unwrap(self.to_toml()); })
+        .def_static(
+            "from_rgba",
+            [](nb::object const& data, int width, int height, int max_colors)
+            {
+                held_buffer const buffer{data};
+                std::expected<surrogate_file, error> result;
+                {
+                    nb::gil_scoped_release const released;
+                    result = surrogate_file::from_rgba(
+                        buffer.bytes(), width, height, extract_options{.max_colors = max_colors}
+                    );
+                }
+                return unwrap(std::move(result));
+            },
+            nb::arg("data"), nb::arg("width"), nb::arg("height"), nb::kw_only(),
+            nb::arg("max_colors") = 5
+        )
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
     m.def(

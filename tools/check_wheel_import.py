@@ -53,4 +53,70 @@ print(f"findings for {valid.name} = {findings}")
 if findings != []:
     sys.exit(f"expected no findings for {valid.name}, got {findings}")
 
+
+# Palette extraction must be byte-identical on every platform a wheel is built
+# for, and this script is the only place those platforms run library code. The
+# images and texts match tests/surrogate_extract_test.cpp.
+WIDTH, HEIGHT = 300, 450
+
+
+def ramp(value, span):
+    return value * 255 // span
+
+
+def gradient():
+    pixels = bytearray()
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            r, g = ramp(x, WIDTH - 1), ramp(y, HEIGHT - 1)
+            pixels += bytes((r, g, ramp(x + y, WIDTH + HEIGHT - 2), 255))
+    return pixels
+
+
+def vignette():
+    pixels = bytearray()
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
+            corner = (x < 60 or x >= WIDTH - 60) and (y < 60 or y >= HEIGHT - 60)
+            r, b = 255 - ramp(x, WIDTH - 1), ramp(y, HEIGHT - 1)
+            pixels += bytes((r, 128, b, 0 if corner else 200))
+    return pixels
+
+
+def noise():
+    mask = (1 << 64) - 1
+    state = 42
+    pixels = bytearray()
+    for _ in range(WIDTH * HEIGHT):
+        state = (state + 0x9E3779B97F4A7C15) & mask
+        z = state
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & mask
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & mask
+        z ^= z >> 31
+        pixels += bytes((z & 0xFF, (z >> 8) & 0xFF, (z >> 16) & 0xFF, 255))
+    return pixels
+
+
+golden = {
+    gradient: (
+        'palette = ["#c54a76", "#58866f", "#60d9a4", "#483034", "#d3c0c6"]\n'
+        "palette_weights = [0.236, 0.2, 0.199, 0.192, 0.172]\n"
+    ),
+    vignette: (
+        'palette = ["#47814f", "#5381be", "#9f814d", "#bc81c9", "#e1816c"]\n'
+        "palette_weights = [0.254, 0.252, 0.183, 0.165, 0.145]\n"
+    ),
+    noise: (
+        'palette = ["#768c77", "#997f8e", "#707178", "#87a67c", "#815b8d"]\n'
+        "palette_weights = [0.252, 0.211, 0.207, 0.173, 0.157]\n"
+    ),
+}
+
+for image, expected in golden.items():
+    surrogate = arcana_tarot.surrogate_file.from_rgba(image(), WIDTH, HEIGHT)
+    body = surrogate.to_toml().split("\n", 1)[1]
+    print(f"extracted from {image.__name__} = {body!r}")
+    if body != expected:
+        sys.exit(f"{image.__name__} extracted to {body!r}, expected {expected!r}")
+
 print("ok")
