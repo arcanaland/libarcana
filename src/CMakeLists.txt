@@ -16,6 +16,8 @@ add_subdirectory(uri)
 add_subdirectory(model)
 add_subdirectory(surrogate)
 add_subdirectory(vocab)
+add_subdirectory(card_groups)
+add_subdirectory(seating)
 add_subdirectory(discovery)
 add_subdirectory(loader)
 add_subdirectory(validation)
@@ -63,6 +65,8 @@ arcana_link_internal(
         arcana-model
         arcana-surrogate
         arcana-vocab
+        arcana-card_groups
+        arcana-seating
         arcana-discovery
         arcana-loader-core
         arcana-loader-v1

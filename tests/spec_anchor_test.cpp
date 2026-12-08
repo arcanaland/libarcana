@@ -87,6 +87,16 @@ TEST_CASE("the pinned v2 text yields the anchors the specification writes", "[sp
     CHECK(has_slug(headings, "104-validation-rules"));
 }
 
+TEST_CASE("the pinned esoterica text yields the anchors the code needs", "[spec]")
+{
+    auto const headings = pinned_headings(SPECIFICATION_ESOTERICA_FILE);
+
+    REQUIRE_FALSE(headings.empty());
+    CHECK(has_slug(headings, "441-group-membership"));
+    CHECK(has_slug(headings, "93-seating"));
+    CHECK(has_slug(headings, "114-validation-rules"));
+}
+
 TEST_CASE("the pinned v1 text yields its unnumbered anchors", "[spec]")
 {
     auto const headings = pinned_headings(SPECIFICATION_V1_FILE);
@@ -194,7 +204,8 @@ TEST_CASE("each pin's label is the tag the fetched revision carries", "[spec]")
 TEST_CASE("every specification reference in a source file resolves", "[spec]")
 {
     // Both majors' text is DECK.md, so a reference in source names the current one.
-    auto const headings = pinned_headings(SPECIFICATION_V2_FILE);
+    auto const deck = pinned_headings(SPECIFICATION_V2_FILE);
+    auto const esoterica = pinned_headings(SPECIFICATION_ESOTERICA_FILE);
 
     auto const found = references_in_sources();
 
@@ -204,12 +215,17 @@ TEST_CASE("every specification reference in a source file resolves", "[spec]")
     {
         INFO(one.where << " names #" << one.anchor << " of " << one.file);
 
-        if (one.file != "DECK.md")
-            FAIL("only DECK.md may be cited, not " + one.file);
+        std::vector<heading> const* headings = nullptr;
+        if (one.file == "DECK.md")
+            headings = &deck;
+        else if (one.file == "ESOTERICA.md")
+            headings = &esoterica;
+        else
+            FAIL("only DECK.md or ESOTERICA.md may be cited, not " + one.file);
 
-        REQUIRE_FALSE(headings.empty());
+        REQUIRE_FALSE(headings->empty());
 
         INFO("re-read the spec: this reference no longer resolves");
-        CHECK(has_slug(headings, one.anchor));
+        CHECK(has_slug(*headings, one.anchor));
     }
 }

@@ -78,7 +78,7 @@ bool mentions_specification(std::string_view line)
         if (mentions_word(line, word))
             return true;
 
-    for (std::string_view const name : {"deck.md", "readme.md", "deck-spec"})
+    for (std::string_view const name : {"deck.md", "esoterica.md", "readme.md", "deck-spec"})
         if (find_insensitive(line, name) != std::string_view::npos)
             return true;
 
@@ -130,6 +130,7 @@ TEST_CASE("the citation gate fires", "[spec]")
     CHECK(style_violation("// per §5.3 a name file may be absent").has_value());
     CHECK(style_violation("// the spec's 10.4 rule table lists it").has_value());
     CHECK(style_violation("// See DECK.md 5.3").has_value());
+    CHECK(style_violation("// see ESOTERICA.md 4.4").has_value());
     CHECK(style_violation("# The specification requires this in 4.1.2.").has_value());
 }
 
