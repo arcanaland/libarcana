@@ -18,7 +18,7 @@ TEST_CASE("link URLs are absolute http or https", "[uri]")
     CHECK_FALSE(is_absolute_http_url("example.com"));
     CHECK_FALSE(is_absolute_http_url("/shop/the-deck"));
     CHECK_FALSE(is_absolute_http_url("ftp://example.com"));
-    CHECK_FALSE(is_absolute_http_url("mailto:someone@example.com"));
+    CHECK_FALSE(is_absolute_http_url("mailto:pixie@example.org"));
     CHECK_FALSE(is_absolute_http_url("https://"));
     CHECK_FALSE(is_absolute_http_url("https:///path"));
     CHECK_FALSE(is_absolute_http_url("https://example.com/a b"));

@@ -118,7 +118,7 @@ TEST_CASE("an off-convention path and a self-related deck are reported", "[valid
     CHECK(found[0].message.find("tarot/odd-shape") != std::string::npos);
 
     CHECK(found[1].level == severity::error);
-    CHECK(found[1].message.find("org.example/tarot/odd-shape") != std::string::npos);
+    CHECK(found[1].message.find("invalid.oops/tarot/odd-shape") != std::string::npos);
 }
 
 TEST_CASE("coined names outside the grammar and reserved ones are reported", "[validation][ids]")

@@ -30,7 +30,7 @@ default_language = "fr"
 metadata_language = "de"
 artwork_language = ["fr-1694acad", "la"]
 card_size_mm = [61.0, 113.5]
-packager = "A. Packager"
+packager = "Pixie Harris"
 license_files = ["LICENSE", "LICENSE-art"]
 copyright = "(c) 1760 Nicolas Conver"
 rights_status = "public-domain"
@@ -38,8 +38,8 @@ redistribution = "full"
 derivation = "none"
 published_date = "1760"
 related = [
-    { rel = "surrogate_for", target = "net.example/deck/original", title = "The Original" },
-    { rel = "companion", target = "net.example/deck/friend" },
+    { rel = "surrogate_for", target = "example.standard/deck/standard-tarot", title = "Standard Tarot" },
+    { rel = "companion", target = "example.cups/deck/cups-tarot" },
 ]
 links = [
     { rel = "homepage", url = "https://example.net/", title = "Home" },
@@ -67,7 +67,7 @@ def test_every_new_deck_key_reaches_python(full_metadata: arcana.deck_metadata) 
     assert m.card_size_mm == m.card_size_mm
     assert m.card_size_mm != arcana.card_size()
 
-    assert m.packager == "A. Packager"
+    assert m.packager == "Pixie Harris"
     assert m.license_files == ["LICENSE", "LICENSE-art"]
     assert m.copyright == "(c) 1760 Nicolas Conver"
     assert m.rights_status == "public-domain"
@@ -82,8 +82,8 @@ def test_related(full_metadata: arcana.deck_metadata) -> None:
     assert isinstance(surrogate, arcana.deck_relation)
     assert surrogate.rel == arcana.deck_rel.surrogate_for
     assert surrogate.rel_name == "surrogate_for"
-    assert surrogate.target == "net.example/deck/original"
-    assert surrogate.title == "The Original"
+    assert surrogate.target == "example.standard/deck/standard-tarot"
+    assert surrogate.title == "Standard Tarot"
     assert arcana.recognition(surrogate.rel) == arcana.relation_recognition.recognized
 
     assert companion.rel == arcana.deck_rel.companion
@@ -196,9 +196,9 @@ def test_strings(tmp_path: Path) -> None:
 source = "The 1760 booklet"
 license = "CC0-1.0"
 license_files = ["LICENSE-strings"]
-copyright = "(c) 2026 A. Translator"
+copyright = "(c) 2026 Dr. Frieda Smith"
 rights_status = "copyrighted"
-attribution = "Translated by A. Translator"
+attribution = "Translated by Dr. Frieda Smith"
 
 [strings.origin]
 "iptc-dst" = "humanEdits"
@@ -212,9 +212,9 @@ attribution = "Translated by A. Translator"
     assert [(o.system, o.term) for o in terms.origin] == [("iptc-dst", "humanEdits")]
     assert terms.license == "CC0-1.0"
     assert terms.license_files == ["LICENSE-strings"]
-    assert terms.copyright == "(c) 2026 A. Translator"
+    assert terms.copyright == "(c) 2026 Dr. Frieda Smith"
     assert terms.rights_status == "copyrighted"
-    assert terms.attribution == "Translated by A. Translator"
+    assert terms.attribution == "Translated by Dr. Frieda Smith"
 
     assert terms == deck.strings
     assert terms != arcana.string_terms()

@@ -422,7 +422,7 @@ TEST_CASE("a 1.0 deck reports an artist but no identifier", "[deck]")
     auto const result = load_deck(fixture("v1-artist-deck"));
     REQUIRE(result.has_value());
 
-    CHECK(result->metadata().artist == "Pamela Colman Smith");
+    CHECK(result->metadata().artist == "Pixie Harris");
     CHECK_FALSE(result->metadata().identifier.has_value());
 }
 

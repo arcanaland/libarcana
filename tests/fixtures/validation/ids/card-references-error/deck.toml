@@ -6,7 +6,7 @@
 schema_version = "2.0"
 name = "Bad Card References"
 version = "1.0"
-identifier = "org.example/deck/bad-card-references"
+identifier = "invalid.oops/deck/bad-card-references"
 
 [cards."major_arcana.6"]
 number = "VI"

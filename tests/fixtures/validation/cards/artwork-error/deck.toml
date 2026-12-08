@@ -2,7 +2,7 @@
 schema_version = "2.0"
 name = "Missing Artwork"
 version = "1.0"
-identifier = "org.example/deck/missing-artwork"
+identifier = "invalid.oops/deck/missing-artwork"
 
 # An extended major the deck ships no files for.
 [cards."major_arcana.23"]

@@ -98,13 +98,13 @@ TEST_CASE("optional metadata stays nullopt when the key is missing", "[loader]")
 {
     auto const d = build_from(R"([deck]
 name = "n"
-creator = "Arthur"
-artist = "Pamela"
+creator = "Paige Cups"
+artist = "Queenie Cups"
 tags = ["classic", 7, "rider"]
 )");
 
-    CHECK(d.metadata().creator == "Arthur");
-    CHECK(d.metadata().artist == "Pamela");
+    CHECK(d.metadata().creator == "Paige Cups");
+    CHECK(d.metadata().artist == "Queenie Cups");
     CHECK_FALSE(d.metadata().license.has_value());
     CHECK_FALSE(d.metadata().website.has_value());
 
@@ -118,28 +118,28 @@ TEST_CASE("the artist comes from [deck].author", "[loader]")
     {
         auto const d = build_from(R"([deck]
 name = "n"
-author = "Pamela"
+author = "Pixie Harris"
 )");
-        CHECK(d.metadata().artist == "Pamela");
+        CHECK(d.metadata().artist == "Pixie Harris");
     }
 
     SECTION("a deck emitted mid-migration")
     {
         auto const d = build_from(R"([deck]
 name = "n"
-artist = "Pamela"
+artist = "Pixie Harris"
 )");
-        CHECK(d.metadata().artist == "Pamela");
+        CHECK(d.metadata().artist == "Pixie Harris");
     }
 
     SECTION("1.0's spelling wins where a deck carries both")
     {
         auto const d = build_from(R"([deck]
 name = "n"
-author = "Pamela"
-artist = "Somebody Else"
+author = "Queenie Cups"
+artist = "Ace Cups"
 )");
-        CHECK(d.metadata().artist == "Pamela");
+        CHECK(d.metadata().artist == "Queenie Cups");
     }
 }
 
@@ -187,16 +187,16 @@ schema_version = "1.0"
 name = "Old Deck"
 version = "1.2.3"
 icon = "icon.png"
-author = "Pamela"
+author = "Pixie Harris"
 license = "Public Domain"
 aspect_ratio = 1.5
 description = "A deck."
 created_date = "1909-12-01"
 updated_date = "2026-11-14"
-publisher = "Rider"
+publisher = "Standard Playing Cards, Inc"
 website = "https://example.com/"
 tags = ["classic"]
-attribution = "Scanned by someone."
+attribution = "Scanned by Aliester Waite."
 )");
 
     auto const& m = d.metadata();
@@ -204,14 +204,14 @@ attribution = "Scanned by someone."
     CHECK(m.name == "Old Deck");
     CHECK(m.version == "1.2.3");
     CHECK(m.icon == "icon.png");
-    CHECK(m.artist == "Pamela");
+    CHECK(m.artist == "Pixie Harris");
     CHECK(m.aspect_ratio == 1.5);
     CHECK(m.description == "A deck.");
     CHECK(m.created_date == "1909-12-01");
     CHECK(m.updated_date == "2026-11-14");
-    CHECK(m.publisher == "Rider");
+    CHECK(m.publisher == "Standard Playing Cards, Inc");
     CHECK(m.tags == std::vector<std::string>{"classic"});
-    CHECK(m.attribution == "Scanned by someone.");
+    CHECK(m.attribution == "Scanned by Aliester Waite.");
 
     CHECK(m.website == "https://example.com/");
     REQUIRE(m.links.size() == 1);
