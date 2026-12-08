@@ -7,7 +7,7 @@ identifier = "org.example/deck/surrogate-deck"
 license = "CC0-1.0"
 rights_status = "https://rightsstatements.org/vocab/InC/1.0/"
 related = [
-  { rel = "surrogate_for", target = "com.example/deck/original" },
+  { rel = "surrogate_for", target = "example.standard/deck/standard-tarot" },
 ]
 
 [suits.stars]

@@ -4,7 +4,7 @@
 schema_version = "2.0"
 name = "Odd Shape"
 version = "1.0"
-identifier = "org.example/tarot/odd-shape"
+identifier = "invalid.oops/tarot/odd-shape"
 related = [
-  { rel = "surrogate_for", target = "org.example/tarot/odd-shape" },
+  { rel = "surrogate_for", target = "invalid.oops/tarot/odd-shape" },
 ]

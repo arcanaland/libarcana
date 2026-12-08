@@ -124,7 +124,7 @@ TEST_CASE("a 2.0 deck always has the seventy-eight canonical slots", "[loader][v
 TEST_CASE("a 1.0 table is not read by the 2.0 front end", "[loader][v2]")
 {
     // [deck].author was removed for artist/creator, and v2 must not read it back
-    auto const deck = load(make_deck(R"(author = "Nobody")"));
+    auto const deck = load(make_deck(R"(author = "Pixie Harris")"));
 
     CHECK_FALSE(deck.metadata().artist.has_value());
     CHECK_FALSE(deck.metadata().creator.has_value());
@@ -132,10 +132,10 @@ TEST_CASE("a 1.0 table is not read by the 2.0 front end", "[loader][v2]")
 
 TEST_CASE("a 2.0 deck reports its identifier", "[loader][v2]")
 {
-    auto const deck = load(make_deck(R"(identifier = "net.example.jdoe/deck/reader")"));
+    auto const deck = load(make_deck(R"(identifier = "org.example/deck/reader")"));
 
     REQUIRE(deck.metadata().identifier.has_value());
-    CHECK(*deck.metadata().identifier == "net.example.jdoe/deck/reader");
+    CHECK(*deck.metadata().identifier == "org.example/deck/reader");
 }
 
 TEST_CASE("every [deck] key is kept as declared", "[loader][v2][metadata]")
@@ -149,7 +149,7 @@ TEST_CASE("every [deck] key is kept as declared", "[loader][v2][metadata]")
 default_language = "fr"
 metadata_language = "en-GB"
 artwork_language = ["fr-1694acad", "la"]
-packager = "A Packager"
+packager = "Pixie Harris"
 license_files = ["LICENSE", "notices/ART.txt"]
 copyright = "© 1760 Nicolas Conver"
 rights_status = "http://rightsstatements.org/vocab/NoC-US/1.0/"
@@ -160,7 +160,7 @@ published_date = "1760"
         CHECK(metadata.default_language == "fr");
         CHECK(metadata.metadata_language == "en-GB");
         CHECK(metadata.artwork_language == std::vector<std::string>{"fr-1694acad", "la"});
-        CHECK(metadata.packager == "A Packager");
+        CHECK(metadata.packager == "Pixie Harris");
         CHECK(metadata.license_files == std::vector<std::string>{"LICENSE", "notices/ART.txt"});
         CHECK(metadata.copyright == "© 1760 Nicolas Conver");
         CHECK(metadata.rights_status == "http://rightsstatements.org/vocab/NoC-US/1.0/");
@@ -324,7 +324,7 @@ TEST_CASE("links, product ids and [strings] are kept as declared", "[loader][v2]
 publisher_sku = "CBD-78"
 isbn = "978-0-13-468599-1"
 gtin = "00012345678905"
-"com.example.catalog" = "X-1"
+"example.standard.catalog" = "X-1"
 upc = ""
 )"));
 
@@ -332,7 +332,7 @@ upc = ""
             deck.metadata().product_ids ==
             std::vector<product_id>{
                 {.scheme = product_scheme::other,
-                 .scheme_name = "com.example.catalog",
+                 .scheme_name = "example.standard.catalog",
                  .value = "X-1"},
                 {.scheme = product_scheme::gtin, .scheme_name = "gtin", .value = "00012345678905"},
                 {.scheme = product_scheme::isbn,
@@ -361,9 +361,9 @@ upc = ""
 source = "Transcribed from the faces."
 license = "LicenseRef-Booklet"
 license_files = ["BOOKLET-LICENSE"]
-copyright = "© 2025 Example Press"
+copyright = "© 2025 Standard Playing Cards, Inc"
 rights_status = "http://rightsstatements.org/vocab/InC/1.0/"
-attribution = "Names from the Example Press booklet."
+attribution = "Names from the Standard Tarot Meanings booklet."
 
 [strings.origin]
 "iptc-dst" = "humanEdits"
@@ -378,9 +378,9 @@ attribution = "Names from the Example Press booklet."
         );
         CHECK(full->license == "LicenseRef-Booklet");
         CHECK(full->license_files == std::vector<std::string>{"BOOKLET-LICENSE"});
-        CHECK(full->copyright == "© 2025 Example Press");
+        CHECK(full->copyright == "© 2025 Standard Playing Cards, Inc");
         CHECK(full->rights_status == "http://rightsstatements.org/vocab/InC/1.0/");
-        CHECK(full->attribution == "Names from the Example Press booklet.");
+        CHECK(full->attribution == "Names from the Standard Tarot Meanings booklet.");
     }
 
     SECTION("[strings].origin does not inherit [deck].origin")
@@ -407,10 +407,10 @@ TEST_CASE("relations are kept as declared", "[loader][v2][metadata]")
     {
         auto const deck = load(make_deck(R"(related = [
     { rel = "pattern", target = "land.arcana/pattern/rider-waite-smith" },
-    { rel = "surrogate_for", target = "com.example/deck/original" },
-    { rel = "expands", target = "com.example/deck/base" },
-    { rel = "companion", target = "com.example/deck/oracle" },
-    { rel = "x-sequel", target = "com.example/deck/sequel" },
+    { rel = "surrogate_for", target = "example.standard/deck/standard-tarot" },
+    { rel = "expands", target = "example.cups/deck/cups-tarot" },
+    { rel = "companion", target = "example.cups/deck/cups-oracle" },
+    { rel = "x-sequel", target = "example.cups/deck/cups-marseille-tarot" },
 ])"));
 
         auto const& related = deck.metadata().related;
@@ -430,46 +430,47 @@ TEST_CASE("relations are kept as declared", "[loader][v2][metadata]")
     SECTION("target and title round-trip, and an absent title is nullopt")
     {
         auto const deck = load(make_deck(R"(related = [
-    { rel = "companion", target = "com.example/deck/oracle", title = "The Example Oracle" },
-    { rel = "companion", target = "com.example/deck/runes" },
+    { rel = "companion", target = "example.cups/deck/cups-oracle", title = "Cups Oracle" },
+    { rel = "companion", target = "example.cups/deck/cups-marseille-tarot" },
 ])"));
 
         auto const& related = deck.metadata().related;
         REQUIRE(related.size() == 2);
-        CHECK(related[0].target == "com.example/deck/oracle");
-        CHECK(related[0].title == "The Example Oracle");
-        CHECK(related[1].target == "com.example/deck/runes");
+        CHECK(related[0].target == "example.cups/deck/cups-oracle");
+        CHECK(related[0].title == "Cups Oracle");
+        CHECK(related[1].target == "example.cups/deck/cups-marseille-tarot");
         CHECK_FALSE(related[1].title.has_value());
     }
 
     SECTION("entries keep array order, shared rels and repeated targets included")
     {
         auto const deck = load(make_deck(R"(related = [
-    { rel = "companion", target = "com.example/deck/b" },
-    { rel = "companion", target = "com.example/deck/a" },
-    { rel = "expands", target = "com.example/deck/a" },
+    { rel = "companion", target = "example.cups/deck/cups-oracle" },
+    { rel = "companion", target = "example.cups/deck/cups-tarot" },
+    { rel = "expands", target = "example.cups/deck/cups-tarot" },
 ])"));
 
         auto const& related = deck.metadata().related;
         CHECK(
-            related ==
-            std::vector<arcana::deck_relation>{
-                {.rel = deck_rel::companion,
-                 .rel_name = "companion",
-                 .target = "com.example/deck/b"},
-                {.rel = deck_rel::companion,
-                 .rel_name = "companion",
-                 .target = "com.example/deck/a"},
-                {.rel = deck_rel::expands, .rel_name = "expands", .target = "com.example/deck/a"},
-            }
+            related == std::vector<arcana::deck_relation>{
+                           {.rel = deck_rel::companion,
+                            .rel_name = "companion",
+                            .target = "example.cups/deck/cups-oracle"},
+                           {.rel = deck_rel::companion,
+                            .rel_name = "companion",
+                            .target = "example.cups/deck/cups-tarot"},
+                           {.rel = deck_rel::expands,
+                            .rel_name = "expands",
+                            .target = "example.cups/deck/cups-tarot"},
+                       }
         );
     }
 
     SECTION("a non-table entry is skipped, and a table is kept whatever it lacks")
     {
         auto const deck = load(make_deck(R"(related = [
-    "com.example/deck/bare",
-    { target = "com.example/deck/no-rel" },
+    "example.cups/deck/cups-oracle",
+    { target = "example.cups/deck/cups-tarot" },
     { rel = "pattern" },
 ])"));
 
@@ -477,7 +478,7 @@ TEST_CASE("relations are kept as declared", "[loader][v2][metadata]")
         REQUIRE(related.size() == 2);
         CHECK(related[0].rel == deck_rel::other);
         CHECK(related[0].rel_name.empty());
-        CHECK(related[0].target == "com.example/deck/no-rel");
+        CHECK(related[0].target == "example.cups/deck/cups-tarot");
         CHECK(related[1].rel == deck_rel::pattern);
         CHECK(related[1].target.empty());
     }
@@ -485,7 +486,9 @@ TEST_CASE("relations are kept as declared", "[loader][v2][metadata]")
     SECTION("an absent or non-array related is empty")
     {
         CHECK(load(make_deck()).metadata().related.empty());
-        CHECK(load(make_deck(R"(related = "com.example/deck/x")")).metadata().related.empty());
+        CHECK(load(make_deck(R"(related = "example.cups/deck/cups-tarot")"))
+                  .metadata()
+                  .related.empty());
     }
 }
 

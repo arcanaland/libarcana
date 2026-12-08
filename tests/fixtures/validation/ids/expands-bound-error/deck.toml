@@ -4,10 +4,10 @@
 schema_version = "2.0"
 name = "Twice Expanding"
 version = "1.0"
-identifier = "org.example/deck/twice-expanding"
+identifier = "invalid.oops/deck/twice-expanding"
 related = [
   { rel = "expands", target = "land.arcana/deck/rider-waite-smith" },
-  { rel = "companion", target = "com.example/deck/one" },
-  { rel = "expands", target = "com.example/deck/other" },
-  { rel = "companion", target = "com.example/deck/two" },
+  { rel = "companion", target = "example.cups/deck/cups-oracle" },
+  { rel = "expands", target = "example.cups/deck/cups-tarot" },
+  { rel = "companion", target = "example.cups/deck/cups-marseille-tarot" },
 ]

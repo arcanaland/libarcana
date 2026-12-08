@@ -213,32 +213,32 @@ TEST_CASE("find_all_by_identifier() keeps a duplicated identifier visible", "[li
     // Nothing enforces that [deck].identifier is unique across a library
     root.write("fork-a/deck.toml", R"([deck]
 schema_version = "2.0"
-identifier = "net.example.jdoe/deck/shared"
+identifier = "org.example/deck/shared"
 name = "Fork A"
 )");
     root.write("fork-b/deck.toml", R"([deck]
 schema_version = "2.0"
-identifier = "net.example.jdoe/deck/shared"
+identifier = "org.example/deck/shared"
 name = "Fork B"
 )");
     root.write("solo/deck.toml", R"([deck]
 schema_version = "2.0"
-identifier = "net.example.jdoe/deck/solo"
+identifier = "org.example/deck/solo"
 name = "Solo"
 )");
 
     deck_library const lib{library_options{.roots = {root.path()}}};
 
-    auto const shared = lib.find_all_by_identifier("net.example.jdoe/deck/shared");
+    auto const shared = lib.find_all_by_identifier("org.example/deck/shared");
     REQUIRE(shared.size() == 2);
     CHECK(shared[0].directory_name == "fork-a");
     CHECK(shared[1].directory_name == "fork-b");
 
-    auto const solo = lib.find_all_by_identifier("net.example.jdoe/deck/solo");
+    auto const solo = lib.find_all_by_identifier("org.example/deck/solo");
     REQUIRE(solo.size() == 1);
     CHECK(solo.front().directory_name == "solo");
 
-    CHECK(lib.find_all_by_identifier("net.example.jdoe/deck/no-such-deck").empty());
+    CHECK(lib.find_all_by_identifier("org.example/deck/no-such-deck").empty());
 
     // The directory name is not an identifier
     CHECK(lib.find_all_by_identifier("solo").empty());

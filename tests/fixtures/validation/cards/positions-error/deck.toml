@@ -2,7 +2,7 @@
 schema_version = "2.0"
 name = "Contested Positions"
 version = "1.0"
-identifier = "org.example/deck/contested-positions"
+identifier = "invalid.oops/deck/contested-positions"
 
 # A declared position that merely coincides with an implicit one. Implicit
 # positions are how most cards get theirs, so this is not reported.

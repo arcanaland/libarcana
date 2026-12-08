@@ -25,14 +25,14 @@ TEST_CASE("a summary has the directory's name and path", "[summary]")
     arcana_test::temp_dir deck;
     deck.write("deck.toml", R"([deck]
 schema_version = "2.0"
-identifier = "com.example/deck/rider"
+identifier = "org.example/deck/rider"
 name = "Rider-Waite"
 )");
 
     auto const summary = load_deck_summary(deck.path());
 
     REQUIRE(summary.has_value());
-    CHECK(summary->identifier == "com.example/deck/rider");
+    CHECK(summary->identifier == "org.example/deck/rider");
     CHECK(summary->name == "Rider-Waite");
     CHECK(summary->directory_name == deck.path().filename().string());
     CHECK(summary->path == deck.path());

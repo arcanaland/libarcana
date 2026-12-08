@@ -38,24 +38,24 @@ def test_schema_major_reports_the_major(tmp_path: Path, alt_root: Path) -> None:
 
 def test_identifier_is_a_2_0_field(tmp_path: Path, alt_root: Path) -> None:
     two = arcana.load_deck(
-        write_v2_deck(tmp_path, manifest='identifier = "net.example.jdoe/deck/reader"')
+        write_v2_deck(tmp_path, manifest='identifier = "org.example/deck/reader"')
     )
-    assert two.metadata.identifier == "net.example.jdoe/deck/reader"
+    assert two.metadata.identifier == "org.example/deck/reader"
 
     assert arcana.load_deck(alt_root / "deck-two").metadata.identifier is None
 
 
 def test_find_all_by_identifier(tmp_path: Path) -> None:
     root = tmp_path / "library"
-    write_v2_deck(root, "deck-a", manifest='identifier = "net.example/deck/shared"')
-    write_v2_deck(root, "deck-b", manifest='identifier = "net.example/deck/shared"')
-    write_v2_deck(root, "deck-c", manifest='identifier = "net.example/deck/other"')
+    write_v2_deck(root, "deck-a", manifest='identifier = "org.example/deck/shared"')
+    write_v2_deck(root, "deck-b", manifest='identifier = "org.example/deck/shared"')
+    write_v2_deck(root, "deck-c", manifest='identifier = "org.example/deck/other"')
 
     lib = arcana.deck_library(arcana.library_options(roots=[root]))
 
-    found = lib.find_all_by_identifier("net.example/deck/shared")
+    found = lib.find_all_by_identifier("org.example/deck/shared")
     assert [d.directory_name for d in found] == ["deck-a", "deck-b"]
-    assert lib.find_all_by_identifier("net.example/deck/nothing") == []
+    assert lib.find_all_by_identifier("org.example/deck/nothing") == []
 
 
 def test_number_is_the_printed_face_as_a_string(tmp_path: Path) -> None:

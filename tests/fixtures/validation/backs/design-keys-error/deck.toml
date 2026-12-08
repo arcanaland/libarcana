@@ -2,7 +2,7 @@
 schema_version = "2.0"
 name = "Bad Design Keys"
 version = "1.0"
-identifier = "org.example/deck/bad-design-keys"
+identifier = "invalid.oops/deck/bad-design-keys"
 
 [card_backs.designs."Classic-Back"]
 name = "Classic"

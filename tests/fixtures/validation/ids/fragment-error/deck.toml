@@ -3,8 +3,8 @@
 schema_version = "2.0"
 name = "Fragments"
 version = "1.0"
-identifier = "org.example/deck/fragments#major_arcana.00"
+identifier = "invalid.oops/deck/fragments#major_arcana.00"
 related = [
-  { rel = "surrogate_for", target = "com.example/deck/other#major_arcana.06:two_enbys" },
+  { rel = "surrogate_for", target = "example.standard/deck/standard-tarot#major_arcana.06:two_enbys" },
   { rel = "pattern", target = "land.arcana/pattern/rider-waite-smith#major_arcana.00" },
 ]

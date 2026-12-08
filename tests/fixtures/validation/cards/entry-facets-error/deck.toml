@@ -2,7 +2,7 @@
 schema_version = "2.0"
 name = "Entry Facets"
 version = "1.0"
-identifier = "org.example/deck/entry-facets"
+identifier = "invalid.oops/deck/entry-facets"
 
 # A card is made unnumbered by the shape of its key, never by an empty value.
 [cards."major_arcana.23"]

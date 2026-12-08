@@ -6,7 +6,7 @@
 schema_version = "2.0"
 name = "Bad Custom Names"
 version = "1.0"
-identifier = "org.example/deck/bad-custom-names"
+identifier = "invalid.oops/deck/bad-custom-names"
 
 [suits.Stars]
 name = "Stars"

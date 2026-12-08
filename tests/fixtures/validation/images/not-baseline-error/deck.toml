@@ -3,4 +3,4 @@
 schema_version = "2.0"
 name = "Off Baseline"
 version = "1.0"
-identifier = "org.example/deck/off-baseline"
+identifier = "invalid.oops/deck/off-baseline"
