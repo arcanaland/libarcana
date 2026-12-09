@@ -109,7 +109,9 @@ NB_MODULE(_core, m)  // NOLINT
 
     m.attr("__version__") = std::string{library_version()};
 
-    deck_error_type = PyErr_NewException("arcana_tarot.deck_error", PyExc_RuntimeError, nullptr);
+    // Defined in Python so its attributes are declared; held for the module's lifetime
+    nb::object const errors = nb::module_::import_("arcana_tarot._errors");
+    deck_error_type = nb::object{errors.attr("deck_error")}.release().ptr();
     m.attr("deck_error") = nb::borrow(deck_error_type);
 
     // --- Shape: enum class ----------------------------------------------------
@@ -220,11 +222,11 @@ NB_MODULE(_core, m)  // NOLINT
 
     // --- Shape: free functions over string_view -------------------------------
 
-    m.def("to_string", [](suit s) { return to_string(s); });
-    m.def("to_string", [](rank r) { return to_string(r); });
-    m.def("suit_from_string", &suit_from_string);
-    m.def("rank_from_string", &rank_from_string);
-    m.def("is_valid_identifier", &is_valid_identifier);
+    m.def("to_string", [](suit s) { return to_string(s); }, nb::arg("value"));
+    m.def("to_string", [](rank r) { return to_string(r); }, nb::arg("value"));
+    m.def("suit_from_string", &suit_from_string, nb::arg("text"));
+    m.def("rank_from_string", &rank_from_string, nb::arg("text"));
+    m.def("is_valid_identifier", &is_valid_identifier, nb::arg("text"));
 
     // --- Shape: aggregate of strings and optionals ----------------------------
 
@@ -241,10 +243,15 @@ NB_MODULE(_core, m)  // NOLINT
         .def_rw("standard_rank", &card_id::standard_rank)
         .def_rw("suit_key", &card_id::suit_key)
         .def_rw("custom_id", &card_id::custom_id)
-        .def_static("standard_major", &card_id::standard_major)
-        .def_static("standard_minor", &card_id::standard_minor)
-        .def_static("custom_major", &card_id::custom_major)
-        .def_static("custom_minor", &card_id::custom_minor)
+        .def_static("standard_major", &card_id::standard_major, nb::arg("number"))
+        .def_static(
+            "standard_minor", &card_id::standard_minor, nb::arg("standard_suit"),
+            nb::arg("standard_rank")
+        )
+        .def_static("custom_major", &card_id::custom_major, nb::arg("custom_id"))
+        .def_static(
+            "custom_minor", &card_id::custom_minor, nb::arg("suit_key"), nb::arg("custom_id")
+        )
         .def("is_major", &card_id::is_major)
         .def("kind", &card_id::kind)
         .def("is_custom", &card_id::is_custom)

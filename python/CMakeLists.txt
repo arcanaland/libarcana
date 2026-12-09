@@ -23,6 +23,10 @@ find_package(nanobind CONFIG REQUIRED PATHS ${arcana_nanobind_cmake_dir} NO_DEFA
 set(arcana_python_package arcana_tarot)
 set(arcana_python_root ${CMAKE_CURRENT_BINARY_DIR}/import-root)
 set(arcana_python_package_dir ${arcana_python_root}/${arcana_python_package})
+set(arcana_python_sources
+    ${arcana_python_package}/__init__.py
+    ${arcana_python_package}/_errors.py
+  )
 
 nanobind_add_module(arcana-python NB_STATIC STABLE_ABI arcana_module.cpp)
 
@@ -44,17 +48,16 @@ nanobind_add_stub(
     DEPENDS arcana-python
   )
 
-configure_file(
-    ${arcana_python_package}/__init__.py
-    ${arcana_python_package_dir}/__init__.py
-    COPYONLY
-  )
+foreach(source IN LISTS arcana_python_sources)
+    cmake_path(GET source FILENAME name)
+    configure_file(${source} ${arcana_python_package_dir}/${name} COPYONLY)
+endforeach()
 
 if(ARCANA_INSTALL_PYTHON_MODULE)
     install(TARGETS arcana-python LIBRARY DESTINATION ${arcana_python_package})
     install(
         FILES
-            ${arcana_python_package}/__init__.py
+            ${arcana_python_sources}
             ${arcana_python_package_dir}/_core.pyi
             ${arcana_python_package_dir}/py.typed
         DESTINATION ${arcana_python_package}

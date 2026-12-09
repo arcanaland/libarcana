@@ -76,6 +76,21 @@ def test_enums_round_trip() -> None:
     assert arcana.card_id.standard_major(0).kind() == arcana.arcana_kind.major_arcana
 
 
+def test_arguments_take_keywords() -> None:
+    assert arcana.to_string(value=arcana.suit.cups) == "cups"
+    assert arcana.suit_from_string(text="cups") == arcana.suit.cups
+    assert arcana.rank_from_string(text="queen") == arcana.rank.queen
+    assert arcana.is_valid_identifier(text="seer")
+    assert arcana.card_id.standard_major(number=0) == arcana.card_id.standard_major(0)
+    assert arcana.card_id.standard_minor(
+        standard_suit=arcana.suit.cups, standard_rank=arcana.rank.two
+    ) == arcana.card_id.standard_minor(arcana.suit.cups, arcana.rank.two)
+    assert arcana.card_id.custom_major(custom_id="seer") == arcana.card_id.custom_major("seer")
+    assert arcana.card_id.custom_minor(
+        suit_key="stars", custom_id="knave"
+    ) == arcana.card_id.custom_minor("stars", "knave")
+
+
 # --- Shape: std::optional<T> by value -----------------------------------------
 
 

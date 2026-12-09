@@ -52,6 +52,9 @@ for node in stub.body:
         stubbed.add(node.target.id)
     elif isinstance(node, ast.Assign):
         stubbed.update(t.id for t in node.targets if isinstance(t, ast.Name))
+    elif isinstance(node, ast.ImportFrom):
+        # a stub re-exports only `import x as x`
+        stubbed.update(a.name for a in node.names if a.asname == a.name)
 unstubbed = sorted(set(arcana_tarot.__all__) - stubbed)
 if unstubbed:
     sys.exit(f"__all__ names missing from _core.pyi: {unstubbed}")
