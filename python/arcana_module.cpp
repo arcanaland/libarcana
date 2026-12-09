@@ -284,6 +284,13 @@ NB_MODULE(_core, m)  // NOLINT
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
         .def("__repr__", [](rgb8 const& self) { return std::format("rgb8('{}')", self.to_hex()); });
 
+    // Any C-contiguous byte buffer; numpy is not a dependency
+    static std::string const from_rgba_signature = std::format(
+        "def from_rgba(data: collections.abc.Buffer, width: int, height: int, *, "
+        "max_colors: int = {}) -> surrogate_file",
+        default_max_colors
+    );
+
     nb::class_<surrogate_file>(m, "surrogate_file")
         .def(
             "__init__",
@@ -319,7 +326,7 @@ NB_MODULE(_core, m)  // NOLINT
                 return unwrap(std::move(result));
             },
             nb::arg("data"), nb::arg("width"), nb::arg("height"), nb::kw_only(),
-            nb::arg("max_colors") = default_max_colors
+            nb::arg("max_colors") = default_max_colors, nb::sig(from_rgba_signature.c_str())
         )
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
@@ -392,7 +399,8 @@ NB_MODULE(_core, m)  // NOLINT
             "items",
             [](oars_rating const& self)
             {
-                nb::list items;
+                nb::typed<nb::list, nb::typed<nb::tuple, oars_attribute, std::optional<oars_level>>>
+                    items;
                 for (auto const& info : oars_attributes)
                     items.append(nb::make_tuple(info.attribute, self.*info.member));
                 return items;
@@ -879,7 +887,10 @@ NB_MODULE(_core, m)  // NOLINT
         },
         nb::rv_policy::reference
     );
-    m.def("find_rule", &find_rule, nb::arg("code"), nb::rv_policy::reference);
+    m.def(
+        "find_rule", &find_rule, nb::arg("code"), nb::rv_policy::reference,
+        nb::sig("def find_rule(code: str) -> rule | None")
+    );
     m.def("state_of", &state_of, nb::arg("code"));
     m.def(
         "spec_revision", [](std::uint8_t schema_major)

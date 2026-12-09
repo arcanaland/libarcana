@@ -7,6 +7,7 @@
 Run from a directory that is not the repo root.
 """
 
+import ast
 import sys
 from pathlib import Path
 
@@ -36,6 +37,24 @@ if len(extensions) != 1 or not extensions[0].startswith("_core."):
 missing = [name for name in arcana_tarot.__all__ if not hasattr(arcana_tarot, name)]
 if missing:
     sys.exit(f"__all__ names that the package does not export: {missing}")
+
+# Type information
+for marker in ("py.typed", "_core.pyi"):
+    if not (package_dir / marker).is_file():
+        sys.exit(f"{marker} is not installed beside {init.name}")
+
+stub = ast.parse((package_dir / "_core.pyi").read_text(encoding="utf-8"))
+stubbed = set()
+for node in stub.body:
+    if isinstance(node, (ast.ClassDef, ast.FunctionDef)):
+        stubbed.add(node.name)
+    elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+        stubbed.add(node.target.id)
+    elif isinstance(node, ast.Assign):
+        stubbed.update(t.id for t in node.targets if isinstance(t, ast.Name))
+unstubbed = sorted(set(arcana_tarot.__all__) - stubbed)
+if unstubbed:
+    sys.exit(f"__all__ names missing from _core.pyi: {unstubbed}")
 
 # quick smoke test
 alt_root = repo_root / "tests" / "fixtures" / "loader" / "library-root-alt"

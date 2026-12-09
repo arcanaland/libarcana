@@ -1,6 +1,7 @@
 # arcana-tarot
 
 `arcana-tarot` is a Python library implementing Arcana Land's [Tarot Deck spec](https://github.com/arcanaland/specifications).
+It ships type information (PEP 561), so type checkers see its full API.
 
 ## Examples
 

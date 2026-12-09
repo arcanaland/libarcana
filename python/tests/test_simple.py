@@ -123,7 +123,7 @@ def test_optional_and_vector_shapes(alt_root: Path) -> None:
 
 
 def test_shared_ptr_keeps_the_deck_alive(alt_root: Path) -> None:
-    def load_and_drop() -> object:
+    def load_and_drop() -> arcana.deck:
         lib = arcana.deck_library(arcana.library_options(roots=[alt_root]))
         return lib.load("deck-two")
 

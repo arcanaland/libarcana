@@ -34,6 +34,16 @@ set_target_properties(
   )
 target_link_libraries(arcana-python PRIVATE arcana::arcana)
 
+nanobind_add_stub(
+    arcana-python-stub
+    MODULE ${arcana_python_package}._core
+    OUTPUT ${arcana_python_package_dir}/_core.pyi
+    MARKER_FILE ${arcana_python_package_dir}/py.typed
+    PATTERN_FILE ${CMAKE_CURRENT_SOURCE_DIR}/stubgen-patterns.txt
+    PYTHON_PATH ${arcana_python_root}
+    DEPENDS arcana-python
+  )
+
 configure_file(
     ${arcana_python_package}/__init__.py
     ${arcana_python_package_dir}/__init__.py
@@ -43,7 +53,10 @@ configure_file(
 if(ARCANA_INSTALL_PYTHON_MODULE)
     install(TARGETS arcana-python LIBRARY DESTINATION ${arcana_python_package})
     install(
-        FILES ${arcana_python_package}/__init__.py
+        FILES
+            ${arcana_python_package}/__init__.py
+            ${arcana_python_package_dir}/_core.pyi
+            ${arcana_python_package_dir}/py.typed
         DESTINATION ${arcana_python_package}
       )
 endif()
@@ -58,5 +71,27 @@ if(ARCANA_BUILD_TESTS)
             ${Python_EXECUTABLE} -m pytest -q ${CMAKE_CURRENT_SOURCE_DIR}/tests
       )
 
-    set_tests_properties(python_smoke PROPERTIES LABELS python)
+    # pip installs pytest here, which ty does not search for a system interpreter
+    execute_process(
+        COMMAND ${Python_EXECUTABLE} -c "import sysconfig; print(sysconfig.get_path('purelib'))"
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        OUTPUT_VARIABLE arcana_python_purelib
+        COMMAND_ERROR_IS_FATAL ANY
+      )
+
+    # Checks the suite against the generated stub, so a binding that types as
+    # object fails here rather than in a consumer.
+    add_test(
+        NAME python_types
+        COMMAND
+            ${Python_EXECUTABLE} -m ty check
+                --python ${Python_EXECUTABLE}
+                --extra-search-path ${arcana_python_root}
+                --extra-search-path ${arcana_python_purelib}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests
+                ${PROJECT_SOURCE_DIR}/tools/check_wheel_import.py
+        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+      )
+
+    set_tests_properties(python_smoke python_types PROPERTIES LABELS python)
 endif()
