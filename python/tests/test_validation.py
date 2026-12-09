@@ -39,6 +39,7 @@ def test_a_finding_about_a_file_carries_its_path(fixtures_dir: Path) -> None:
 
     assert isinstance(found[3].path, Path)
     assert found[3].path.as_posix() == "h1200/major_arcana/Morning.png"
+    assert isinstance(found[4].path, Path)
     assert found[4].path.as_posix() == "h1200/minor_arcana/stars/Knave.png"
     assert found[3].key is None
 
@@ -140,12 +141,12 @@ def test_catalogue_types_are_read_only(fixtures_dir: Path) -> None:
 
     found = validate_fixture(fixtures_dir, "validation/ids/card-references-error")
     with pytest.raises(AttributeError):
-        found[0].code = "something-else"
+        found[0].code = "something-else"  # ty: ignore[invalid-assignment]
     with pytest.raises(AttributeError):
-        found[0].level = at.severity.info
+        found[0].level = at.severity.info  # ty: ignore[invalid-assignment]
 
     with pytest.raises(AttributeError):
-        at.rules()[0].code = "something-else"
+        at.rules()[0].code = "something-else"  # ty: ignore[invalid-assignment]
 
 
 def test_reprs_name_the_code_and_level(fixtures_dir: Path) -> None:

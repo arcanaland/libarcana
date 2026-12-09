@@ -109,10 +109,11 @@ NB_MODULE(_core, m)  // NOLINT
 
     m.attr("__version__") = std::string{library_version()};
 
-    deck_error_type = PyErr_NewException("arcana_tarot.deck_error", PyExc_RuntimeError, nullptr);
-    m.attr("deck_error") = nb::borrow(deck_error_type);
 
-    // --- Shape: enum class ----------------------------------------------------
+    // errors
+    nb::object const errors = nb::module_::import_("arcana_tarot._errors");
+    deck_error_type = nb::object{errors.attr("deck_error")}.release().ptr();
+    m.attr("deck_error") = nb::borrow(deck_error_type);
 
     nb::enum_<error_code>(m, "error_code")
         .value("not_found", error_code::not_found)
@@ -220,11 +221,11 @@ NB_MODULE(_core, m)  // NOLINT
 
     // --- Shape: free functions over string_view -------------------------------
 
-    m.def("to_string", [](suit s) { return to_string(s); });
-    m.def("to_string", [](rank r) { return to_string(r); });
-    m.def("suit_from_string", &suit_from_string);
-    m.def("rank_from_string", &rank_from_string);
-    m.def("is_valid_identifier", &is_valid_identifier);
+    m.def("to_string", [](suit s) { return to_string(s); }, nb::arg("value"));
+    m.def("to_string", [](rank r) { return to_string(r); }, nb::arg("value"));
+    m.def("suit_from_string", &suit_from_string, nb::arg("text"));
+    m.def("rank_from_string", &rank_from_string, nb::arg("text"));
+    m.def("is_valid_identifier", &is_valid_identifier, nb::arg("text"));
 
     // --- Shape: aggregate of strings and optionals ----------------------------
 
@@ -241,10 +242,15 @@ NB_MODULE(_core, m)  // NOLINT
         .def_rw("standard_rank", &card_id::standard_rank)
         .def_rw("suit_key", &card_id::suit_key)
         .def_rw("custom_id", &card_id::custom_id)
-        .def_static("standard_major", &card_id::standard_major)
-        .def_static("standard_minor", &card_id::standard_minor)
-        .def_static("custom_major", &card_id::custom_major)
-        .def_static("custom_minor", &card_id::custom_minor)
+        .def_static("standard_major", &card_id::standard_major, nb::arg("number"))
+        .def_static(
+            "standard_minor", &card_id::standard_minor, nb::arg("standard_suit"),
+            nb::arg("standard_rank")
+        )
+        .def_static("custom_major", &card_id::custom_major, nb::arg("custom_id"))
+        .def_static(
+            "custom_minor", &card_id::custom_minor, nb::arg("suit_key"), nb::arg("custom_id")
+        )
         .def("is_major", &card_id::is_major)
         .def("kind", &card_id::kind)
         .def("is_custom", &card_id::is_custom)
@@ -284,6 +290,12 @@ NB_MODULE(_core, m)  // NOLINT
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
         .def("__repr__", [](rgb8 const& self) { return std::format("rgb8('{}')", self.to_hex()); });
 
+    static std::string const from_rgba_signature = std::format(
+        "def from_rgba(data: collections.abc.Buffer, width: int, height: int, *, "
+        "max_colors: int = {}) -> surrogate_file",
+        default_max_colors
+    );
+
     nb::class_<surrogate_file>(m, "surrogate_file")
         .def(
             "__init__",
@@ -319,7 +331,7 @@ NB_MODULE(_core, m)  // NOLINT
                 return unwrap(std::move(result));
             },
             nb::arg("data"), nb::arg("width"), nb::arg("height"), nb::kw_only(),
-            nb::arg("max_colors") = default_max_colors
+            nb::arg("max_colors") = default_max_colors, nb::sig(from_rgba_signature.c_str())
         )
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
@@ -392,7 +404,8 @@ NB_MODULE(_core, m)  // NOLINT
             "items",
             [](oars_rating const& self)
             {
-                nb::list items;
+                nb::typed<nb::list, nb::typed<nb::tuple, oars_attribute, std::optional<oars_level>>>
+                    items;
                 for (auto const& info : oars_attributes)
                     items.append(nb::make_tuple(info.attribute, self.*info.member));
                 return items;
@@ -879,7 +892,10 @@ NB_MODULE(_core, m)  // NOLINT
         },
         nb::rv_policy::reference
     );
-    m.def("find_rule", &find_rule, nb::arg("code"), nb::rv_policy::reference);
+    m.def(
+        "find_rule", &find_rule, nb::arg("code"), nb::rv_policy::reference,
+        nb::sig("def find_rule(code: str) -> rule | None")
+    );
     m.def("state_of", &state_of, nb::arg("code"));
     m.def(
         "spec_revision", [](std::uint8_t schema_major)

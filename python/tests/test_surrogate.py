@@ -43,7 +43,7 @@ def test_rgb8_is_read_only(surrogate_deck: arcana.deck) -> None:
     assert surrogate is not None
 
     with pytest.raises(AttributeError):
-        surrogate.palette[0].r = 0  # type: ignore[misc]
+        surrogate.palette[0].r = 0  # ty: ignore[invalid-assignment]
 
 
 def test_a_variant_has_its_own_surrogate(surrogate_deck: arcana.deck) -> None:
@@ -137,7 +137,7 @@ def test_surrogate_constructors() -> None:
         arcana.rgb8(256, 0, 0)
 
     with pytest.raises(AttributeError):
-        arcana.surrogate_file().thumbhash = "abc"  # type: ignore[misc]
+        arcana.surrogate_file().thumbhash = "abc"  # ty: ignore[invalid-assignment]
 
 
 def test_write_card_back_surrogate(tmp_path: Path) -> None:
@@ -210,7 +210,7 @@ def test_from_rgba_refusals() -> None:
     assert excinfo.value.code == arcana.error_code.invalid_argument
 
     with pytest.raises(TypeError):
-        arcana.surrogate_file.from_rgba("not a buffer", 2, 2)  # type: ignore[arg-type]
+        arcana.surrogate_file.from_rgba("not a buffer", 2, 2)  # ty: ignore[invalid-argument-type]
 
     with pytest.raises(TypeError):
         arcana.surrogate_file.from_rgba(memoryview(pixels).cast("I"), 2, 2)
@@ -219,7 +219,7 @@ def test_from_rgba_refusals() -> None:
         arcana.surrogate_file.from_rgba(memoryview(pixels)[::2], 2, 2)
 
     with pytest.raises(TypeError):
-        arcana.surrogate_file.from_rgba(pixels, 2, 2, 5)  # type: ignore[misc]
+        arcana.surrogate_file.from_rgba(pixels, 2, 2, 5)  # ty: ignore[too-many-positional-arguments]
 
 
 def test_an_extracted_surrogate_writes_and_reads_back(tmp_path: Path) -> None:

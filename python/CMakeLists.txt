@@ -23,6 +23,10 @@ find_package(nanobind CONFIG REQUIRED PATHS ${arcana_nanobind_cmake_dir} NO_DEFA
 set(arcana_python_package arcana_tarot)
 set(arcana_python_root ${CMAKE_CURRENT_BINARY_DIR}/import-root)
 set(arcana_python_package_dir ${arcana_python_root}/${arcana_python_package})
+set(arcana_python_sources
+    ${arcana_python_package}/__init__.py
+    ${arcana_python_package}/_errors.py
+  )
 
 nanobind_add_module(arcana-python NB_STATIC STABLE_ABI arcana_module.cpp)
 
@@ -34,16 +38,28 @@ set_target_properties(
   )
 target_link_libraries(arcana-python PRIVATE arcana::arcana)
 
-configure_file(
-    ${arcana_python_package}/__init__.py
-    ${arcana_python_package_dir}/__init__.py
-    COPYONLY
+nanobind_add_stub(
+    arcana-python-stub
+    MODULE ${arcana_python_package}._core
+    OUTPUT ${arcana_python_package_dir}/_core.pyi
+    MARKER_FILE ${arcana_python_package_dir}/py.typed
+    PATTERN_FILE ${CMAKE_CURRENT_SOURCE_DIR}/stubgen-patterns.txt
+    PYTHON_PATH ${arcana_python_root}
+    DEPENDS arcana-python
   )
+
+foreach(source IN LISTS arcana_python_sources)
+    cmake_path(GET source FILENAME name)
+    configure_file(${source} ${arcana_python_package_dir}/${name} COPYONLY)
+endforeach()
 
 if(ARCANA_INSTALL_PYTHON_MODULE)
     install(TARGETS arcana-python LIBRARY DESTINATION ${arcana_python_package})
     install(
-        FILES ${arcana_python_package}/__init__.py
+        FILES
+            ${arcana_python_sources}
+            ${arcana_python_package_dir}/_core.pyi
+            ${arcana_python_package_dir}/py.typed
         DESTINATION ${arcana_python_package}
       )
 endif()
@@ -58,5 +74,27 @@ if(ARCANA_BUILD_TESTS)
             ${Python_EXECUTABLE} -m pytest -q ${CMAKE_CURRENT_SOURCE_DIR}/tests
       )
 
-    set_tests_properties(python_smoke PROPERTIES LABELS python)
+    # TODO: what's going on here fellas
+    # pip installs pytest here, which ty does not search for a system interpreter
+    execute_process(
+        COMMAND ${Python_EXECUTABLE} -c "import sysconfig; print(sysconfig.get_path('purelib'))"
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        OUTPUT_VARIABLE arcana_python_purelib
+        COMMAND_ERROR_IS_FATAL ANY
+      )
+
+    # Checks the suite against the generated stub
+    add_test(
+        NAME python_types
+        COMMAND
+            ${Python_EXECUTABLE} -m ty check
+                --python ${Python_EXECUTABLE}
+                --extra-search-path ${arcana_python_root}
+                --extra-search-path ${arcana_python_purelib}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests
+                ${PROJECT_SOURCE_DIR}/tools/check_wheel_import.py
+        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+      )
+
+    set_tests_properties(python_smoke python_types PROPERTIES LABELS python)
 endif()

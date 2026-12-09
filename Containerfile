@@ -19,6 +19,6 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         libubsan \
     && dnf clean all
 
-RUN pip install --no-cache-dir conan nanobind pytest reuse
+RUN pip install --no-cache-dir conan nanobind pytest reuse ty==1.3.0
 
 WORKDIR /src

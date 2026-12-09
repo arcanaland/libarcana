@@ -278,20 +278,20 @@ def test_each_accessor_takes_an_optional_variant_key(lovers_deck: arcana.deck) -
     lovers = _lovers(lovers_deck)
 
     # Bare: the card's default artwork, which this deck declares is two_women
-    assert lovers.scalable_image().path.name == "06.two_women.svg"
-    assert lovers.best_raster_for_height(1200).path.name == "06.two_women.png"
-    assert lovers.best_ansi_for_lines(20).path.name == "06.two_women.txt"
+    assert lovers.scalable_image().path.name == "06.two_women.svg"  # ty: ignore[missing-union-attribute]
+    assert lovers.best_raster_for_height(1200).path.name == "06.two_women.png"  # ty: ignore[missing-union-attribute]
+    assert lovers.best_ansi_for_lines(20).path.name == "06.two_women.txt"  # ty: ignore[missing-union-attribute]
 
     # Keyed: the named variant
-    assert lovers.scalable_image("two_men").path.name == "06.two_men.svg"
-    assert lovers.scalable_image("two_women").path.name == "06.two_women.svg"
+    assert lovers.scalable_image("two_men").path.name == "06.two_men.svg"  # ty: ignore[missing-union-attribute]
+    assert lovers.scalable_image("two_women").path.name == "06.two_women.svg"  # ty: ignore[missing-union-attribute]
 
     assert lovers.best_raster_for_height(1200, "two_men") is None
     assert lovers.best_ansi_for_lines(20, "two_men") is None
 
     # A key the card has no artwork under falls back to the default set
-    assert lovers.best_raster_for_height(1200, "nope").path.name == "06.two_women.png"
-    assert lovers.best_ansi_for_lines(20, "nope").path.name == "06.two_women.txt"
+    assert lovers.best_raster_for_height(1200, "nope").path.name == "06.two_women.png"  # ty: ignore[missing-union-attribute]
+    assert lovers.best_ansi_for_lines(20, "nope").path.name == "06.two_women.txt"  # ty: ignore[missing-union-attribute]
 
 
 def test_a_card_with_no_variants(tmp_path: Path) -> None:
