@@ -74,6 +74,7 @@ if(ARCANA_BUILD_TESTS)
             ${Python_EXECUTABLE} -m pytest -q ${CMAKE_CURRENT_SOURCE_DIR}/tests
       )
 
+    # TODO: what's going on here fellas
     # pip installs pytest here, which ty does not search for a system interpreter
     execute_process(
         COMMAND ${Python_EXECUTABLE} -c "import sysconfig; print(sysconfig.get_path('purelib'))"
@@ -82,8 +83,7 @@ if(ARCANA_BUILD_TESTS)
         COMMAND_ERROR_IS_FATAL ANY
       )
 
-    # Checks the suite against the generated stub, so a binding that types as
-    # object fails here rather than in a consumer.
+    # Checks the suite against the generated stub
     add_test(
         NAME python_types
         COMMAND

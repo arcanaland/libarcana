@@ -109,12 +109,11 @@ NB_MODULE(_core, m)  // NOLINT
 
     m.attr("__version__") = std::string{library_version()};
 
-    // Defined in Python so its attributes are declared; held for the module's lifetime
+
+    // errors
     nb::object const errors = nb::module_::import_("arcana_tarot._errors");
     deck_error_type = nb::object{errors.attr("deck_error")}.release().ptr();
     m.attr("deck_error") = nb::borrow(deck_error_type);
-
-    // --- Shape: enum class ----------------------------------------------------
 
     nb::enum_<error_code>(m, "error_code")
         .value("not_found", error_code::not_found)
@@ -291,7 +290,6 @@ NB_MODULE(_core, m)  // NOLINT
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
         .def("__repr__", [](rgb8 const& self) { return std::format("rgb8('{}')", self.to_hex()); });
 
-    // Any C-contiguous byte buffer; numpy is not a dependency
     static std::string const from_rgba_signature = std::format(
         "def from_rgba(data: collections.abc.Buffer, width: int, height: int, *, "
         "max_colors: int = {}) -> surrogate_file",

@@ -10,7 +10,5 @@ if TYPE_CHECKING:
 
 
 class deck_error(RuntimeError):
-    """A libarcana call failed; ``code`` says how and ``message`` says why."""
-
     code: error_code
     message: str
