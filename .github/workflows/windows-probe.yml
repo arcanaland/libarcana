@@ -1,0 +1,235 @@
+# SPDX-FileCopyrightText: 2026 Adam Fidel
+# SPDX-License-Identifier: MIT
+
+# Measurement probe for a Windows build; this file never merges.
+name: Windows probe
+
+on:
+  push:
+    branches: [slop/windows-probe]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Windows probe (${{ matrix.compiler }}, ${{ matrix.source }})
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [msvc, clang-cl]
+        source: [as-is, patched]
+    env:
+      PROBE_CC: ${{ matrix.compiler == 'msvc' && 'cl' || 'clang-cl' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the components_of patch
+        if: matrix.source == 'patched'
+        # The runner checks out with CRLF; apply the LF blob to the index instead.
+        shell: bash
+        run: |
+          git show HEAD:.github/windows-probe/components-of.patch | git apply --cached
+          git checkout -- src/vocab/asset_grammar.cpp
+          git diff --cached --stat
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # vcvars64 prepends Visual Studio's own CMake and Ninja, so every cmd
+      # step puts these back in front afterwards.
+      - name: Install CMake and Ninja
+        shell: pwsh
+        run: |
+          python -m pip install "cmake>=4.3" ninja
+          $bin = python -c "import cmake, ninja; print(cmake.CMAKE_BIN_DIR + ';' + ninja.BIN_DIR)"
+          "PROBE_BIN=$bin" >> $env:GITHUB_ENV
+
+      - name: Toolchain report
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALL=%%i"
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat"
+          set "PATH=%PROBE_BIN%;%PATH%"
+          echo === Windows build
+          ver
+          echo === Visual Studio
+          "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property catalog_productDisplayVersion
+          echo === cl
+          cl
+          echo === clang-cl
+          clang-cl --version
+          echo === where
+          where cl clang-cl cmake ninja
+          echo === cmake
+          cmake --version
+          echo === ninja
+          ninja --version
+          echo === OEM code page
+          chcp
+          > "%RUNNER_TEMP%\msvc-version.cpp" echo #include ^<version^>
+          >> "%RUNNER_TEMP%\msvc-version.cpp" echo msc _MSC_VER lang _MSVC_LANG
+          >> "%RUNNER_TEMP%\msvc-version.cpp" echo stl _MSVC_STL_UPDATE
+          echo === cl /std:c++latest
+          cl /nologo /std:c++latest /EP "%RUNNER_TEMP%\msvc-version.cpp" | findstr /b "msc stl"
+          echo === clang-cl /std:c++latest
+          clang-cl /nologo /std:c++latest /EP "%RUNNER_TEMP%\msvc-version.cpp" | findstr /b "msc stl"
+          exit /b 0
+
+      - name: Code pages
+        shell: pwsh
+        run: |
+          "Console output encoding: $([Console]::OutputEncoding.WebName) ($([Console]::OutputEncoding.CodePage))"
+          $nls = Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\Nls\CodePage
+          "ACP: $($nls.ACP)"
+          "OEMCP: $($nls.OEMCP)"
+
+      - name: "Step A: library"
+        id: a
+        continue-on-error: true
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALL=%%i"
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat"
+          set "PATH=%PROBE_BIN%;%PATH%"
+          where %PROBE_CC% >nul 2>&1
+          if errorlevel 1 (
+            > step-a.log echo %PROBE_CC% not on the image
+            >> "%GITHUB_OUTPUT%" echo compiler=missing
+            type step-a.log
+            exit /b 1
+          )
+          >> "%GITHUB_OUTPUT%" echo compiler=found
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=%PROBE_CC% -DCMAKE_CXX_COMPILER=%PROBE_CC% -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DARCANA_BUILD_TESTS=OFF -DARCANA_BUILD_BENCH=OFF -DARCANA_INSTALL=OFF -DARCANA_BUILD_PYTHON=OFF > step-a.log 2>&1
+          if errorlevel 1 (
+            type step-a.log
+            exit /b 1
+          )
+          cmake --build build -- -k 0 >> step-a.log 2>&1
+          set "RC=%ERRORLEVEL%"
+          type step-a.log
+          exit /b %RC%
+
+      - name: "Step A: summary"
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path step-a.log)) { "no step-a.log"; exit 0 }
+          $log = Get-Content step-a.log
+          "=== toml++"
+          $log | Select-String 'arcana: tomlplusplus'
+          "=== C++ standard flags"
+          if (Test-Path build\compile_commands.json) {
+            (Get-Content -Raw build\compile_commands.json | ConvertFrom-Json) |
+              ForEach-Object { [regex]::Matches($_.command, '[-/]std[:=]\S+') | ForEach-Object Value } |
+              Sort-Object -Unique
+          }
+          "=== distinct warning codes"
+          $log | Select-String -AllMatches 'warning (C\d{4})|warning: .*\[(-W[^\],]+)' |
+            ForEach-Object { $_.Matches } |
+            ForEach-Object { if ($_.Groups[1].Success) { $_.Groups[1].Value } else { $_.Groups[2].Value } } |
+            Group-Object | Sort-Object Count -Descending | Format-Table Count, Name -AutoSize
+          "=== distinct errors"
+          $log | Select-String 'error C\d{4}|error: |fatal error' | ForEach-Object Line | Sort-Object -Unique
+
+      - name: "Step A: upload log"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: step-a-${{ matrix.compiler }}-${{ matrix.source }}
+          path: |
+            step-a.log
+            build/compile_commands.json
+          if-no-files-found: ignore
+
+      - name: "Step B: wheel"
+        id: b
+        if: matrix.compiler == 'clang-cl' && steps.a.outputs.compiler == 'found'
+        continue-on-error: true
+        shell: cmd
+        env:
+          CMAKE_GENERATOR: Ninja
+          CC: clang-cl
+          CXX: clang-cl
+          CIBW_BUILD: cp312-win_amd64
+          CIBW_ARCHS_WINDOWS: AMD64
+          CIBW_TEST_SKIP: "*"
+          CIBW_BUILD_VERBOSITY: "1"
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALL=%%i"
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat"
+          set "PATH=%PROBE_BIN%;%PATH%"
+          python -m pip install cibuildwheel==4.2.0
+          python -m cibuildwheel --output-dir wheelhouse > step-b.log 2>&1
+          set "RC=%ERRORLEVEL%"
+          type step-b.log
+          echo === generator and compiler identification
+          findstr /c:"CMAKE_GENERATOR" /c:"Build files have been written" /c:"compiler identification" step-b.log
+          echo === nanobind mentions
+          findstr /i /c:"nanobind" step-b.log | findstr /i /c:"warn"
+          findstr /c:"The CXX compiler identification is Clang" step-b.log >nul
+          if errorlevel 1 (echo LEG INVALID: the wheel build did not identify Clang) else (echo leg valid: Clang identified)
+          dir /b wheelhouse
+          exit /b %RC%
+
+      - name: "Step B: upload wheel and log"
+        if: always() && matrix.compiler == 'clang-cl'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-wheel-${{ matrix.source }}
+          path: |
+            wheelhouse/*.whl
+            step-b.log
+          if-no-files-found: ignore
+
+      - name: "Step C: venv"
+        id: venv
+        if: matrix.compiler == 'clang-cl' && hashFiles('wheelhouse/*.whl') != ''
+        shell: pwsh
+        run: |
+          python -m venv "$env:RUNNER_TEMP\venv"
+          $py = "$env:RUNNER_TEMP\venv\Scripts\python.exe"
+          $wheel = (Get-ChildItem wheelhouse\*.whl | Select-Object -First 1).FullName
+          & $py -m pip install $wheel pytest
+          & $py -m pytest --version
+          & $py -c "import sys, locale; print('utf8_mode', sys.flags.utf8_mode); print('preferred', locale.getpreferredencoding()); print('fs', sys.getfilesystemencoding())"
+          # Zoë Ñandú: every character is in code page 1252
+          $cp1252 = "$env:RUNNER_TEMP\Zo$([char]0xEB) $([char]0xD1)and$([char]0xFA)"
+          # タロット Ωmega: none of the non-ASCII characters are in code page 1252
+          $beyond = "$env:RUNNER_TEMP\$([char]0x30BF)$([char]0x30ED)$([char]0x30C3)$([char]0x30C8) $([char]0x03A9)mega"
+          foreach ($dir in $cp1252, $beyond) {
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            Copy-Item -Recurse tests\fixtures "$dir\fixtures"
+          }
+          "PROBE_PY=$py" >> $env:GITHUB_ENV
+          "PROBE_DIR_1252=$cp1252" >> $env:GITHUB_ENV
+          "PROBE_DIR_BEYOND=$beyond" >> $env:GITHUB_ENV
+
+      - name: "Step C: pytest in a code page 1252 directory"
+        if: steps.venv.outcome == 'success'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:ARCANA_FIXTURES_DIR = "$env:PROBE_DIR_1252\fixtures"
+          Set-Location $env:PROBE_DIR_1252
+          & $env:PROBE_PY -m pytest "$env:GITHUB_WORKSPACE\python\tests" --basetemp "$env:PROBE_DIR_1252\tmp" -p no:cacheprovider -rfE
+
+      - name: "Step C: pytest in a directory beyond code page 1252"
+        if: steps.venv.outcome == 'success'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:ARCANA_FIXTURES_DIR = "$env:PROBE_DIR_BEYOND\fixtures"
+          Set-Location $env:PROBE_DIR_BEYOND
+          & $env:PROBE_PY -m pytest "$env:GITHUB_WORKSPACE\python\tests" --basetemp "$env:PROBE_DIR_BEYOND\tmp" -p no:cacheprovider -rfE
+
+      - name: "Step C: check_wheel_import.py"
+        if: steps.venv.outcome == 'success'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Set-Location $env:PROBE_DIR_1252
+          & $env:PROBE_PY "$env:GITHUB_WORKSPACE\tools\check_wheel_import.py"

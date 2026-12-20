@@ -1,0 +1,32 @@
+SPDX-FileCopyrightText: 2026 Adam Fidel
+SPDX-License-Identifier: MIT
+
+Probe-only: splits a narrow generic copy of the path on Windows.
+
+diff --git a/src/vocab/asset_grammar.cpp b/src/vocab/asset_grammar.cpp
+index 15829c0..f77a918 100644
+--- a/src/vocab/asset_grammar.cpp
++++ b/src/vocab/asset_grammar.cpp
+@@ -10,6 +10,7 @@
+ #include <charconv>
+ #include <filesystem>
+ #include <optional>
++#include <string>
+ #include <string_view>
+ #include <system_error>
+ 
+@@ -110,11 +111,11 @@ asset_filename asset_filename::from_filename(std::string_view filename) noexcept
+ 
+ path_parts components_of(std::filesystem::path const& relative) noexcept
+ {
+-    // We'll need to update this strategy when we support Windows
+-    static_assert(std::filesystem::path::preferred_separator == '/');
++    thread_local std::string narrow;
++    narrow = relative.generic_string();
+ 
+     path_parts found;
+-    for (auto const one : pieces(std::string_view{relative.native()}, '/'))
++    for (auto const one : pieces(std::string_view{narrow}, '/'))
+     {
+         if (found.size == found.parts.size())
+             return {};
