@@ -209,22 +209,43 @@ jobs:
           $cp1252 = "$env:RUNNER_TEMP\Zo$([char]0xEB) $([char]0xD1)and$([char]0xFA)"
           # タロット Ωmega: none of the non-ASCII characters are in code page 1252
           $beyond = "$env:RUNNER_TEMP\$([char]0x30BF)$([char]0x30ED)$([char]0x30C3)$([char]0x30C8) $([char]0x03A9)mega"
-          foreach ($dir in $cp1252, $beyond) {
+          $ascii = "$env:RUNNER_TEMP\ascii-probe"
+          foreach ($dir in $ascii, $cp1252, $beyond) {
             New-Item -ItemType Directory -Force $dir | Out-Null
             Copy-Item -Recurse tests\fixtures "$dir\fixtures"
           }
           "PROBE_PY=$py" >> $env:GITHUB_ENV
+          "PROBE_DIR_ASCII=$ascii" >> $env:GITHUB_ENV
           "PROBE_DIR_1252=$cp1252" >> $env:GITHUB_ENV
           "PROBE_DIR_BEYOND=$beyond" >> $env:GITHUB_ENV
 
-      - name: "Step C: pytest in a code page 1252 directory"
+      # -v names each test before it runs, so a crash still shows which one.
+      - name: "Step C: pytest in an ASCII-only directory"
+        if: steps.venv.outcome == 'success'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:ARCANA_FIXTURES_DIR = "$env:PROBE_DIR_ASCII\fixtures"
+          Set-Location $env:PROBE_DIR_ASCII
+          & $env:PROBE_PY -m pytest "$env:GITHUB_WORKSPACE\python\tests" --basetemp "$env:PROBE_DIR_ASCII\tmp" -p no:cacheprovider -rfE -v
+
+      - name: "Step C: pytest in a code page 1252 directory, first failure"
         if: steps.venv.outcome == 'success'
         continue-on-error: true
         shell: pwsh
         run: |
           $env:ARCANA_FIXTURES_DIR = "$env:PROBE_DIR_1252\fixtures"
           Set-Location $env:PROBE_DIR_1252
-          & $env:PROBE_PY -m pytest "$env:GITHUB_WORKSPACE\python\tests" --basetemp "$env:PROBE_DIR_1252\tmp" -p no:cacheprovider -rfE
+          & $env:PROBE_PY -m pytest "$env:GITHUB_WORKSPACE\python\tests" --basetemp "$env:PROBE_DIR_1252\tmp" -p no:cacheprovider -rfE -v -x
+
+      - name: "Step C: pytest in a code page 1252 directory, the crashing test alone"
+        if: steps.venv.outcome == 'success'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:ARCANA_FIXTURES_DIR = "$env:PROBE_DIR_1252\fixtures"
+          Set-Location $env:PROBE_DIR_1252
+          & $env:PROBE_PY -m pytest "$env:GITHUB_WORKSPACE\python\tests\test_simple.py::test_cached_load" --basetemp "$env:PROBE_DIR_1252\tmp-alone" -p no:cacheprovider -rfE -v
 
       - name: "Step C: pytest in a directory beyond code page 1252"
         if: steps.venv.outcome == 'success'
