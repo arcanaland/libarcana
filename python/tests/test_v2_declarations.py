@@ -569,9 +569,9 @@ content_rating = { "x-other" = { gore = "none" } }
     )
 
     lovers = next(c for c in deck.cards if c.canonical_id() == "major_arcana.06")
-    assert lovers.declared.content_rating.oars.sex_nudity == arcana.oars_level.mild
+    assert lovers.declared.content_rating.oars.sex_nudity == arcana.oars_level.mild  # ty: ignore[missing-union-attribute]
     nude = next(v for v in lovers.variants if v.key == "nude")
-    assert nude.declared.content_rating.oars.sex_nudity == arcana.oars_level.moderate
+    assert nude.declared.content_rating.oars.sex_nudity == arcana.oars_level.moderate  # ty: ignore[missing-union-attribute]
 
     (back,) = deck.card_backs
     assert back.declaration.content_rating.oars is None

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Adam Fidel
+# SPDX-License-Identifier: MIT
+
+# A plain tuple at runtime
+^arcana_tarot\._core\.oars_attributes$:
+    oars_attributes: tuple[oars_attribute_info, ...]
+
+# stubgen skips dunders but we need this one.
+^arcana_tarot\._core\.__version__$:
+    __version__: str
