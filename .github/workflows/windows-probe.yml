@@ -26,13 +26,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Apply the components_of patch
+      - name: Apply the probe patch
         if: matrix.source == 'patched'
         # The runner checks out with CRLF; apply the LF blob to the index instead.
         shell: bash
         run: |
-          git show HEAD:.github/windows-probe/components-of.patch | git apply --cached
-          git checkout -- src/vocab/asset_grammar.cpp
+          git show HEAD:.github/windows-probe/probe.patch | git apply --cached
+          git diff --cached --name-only | xargs git checkout --
           git diff --cached --stat
 
       - uses: actions/setup-python@v5
@@ -40,7 +40,9 @@ jobs:
           python-version: "3.12"
 
       # vcvars64 prepends Visual Studio's own CMake and Ninja, so every cmd
-      # step puts these back in front afterwards.
+      # step puts these back in front afterwards. The image also carries a
+      # standalone LLVM ahead of Visual Studio's, so clang-cl legs put the
+      # bundled one first.
       - name: Install CMake and Ninja
         shell: pwsh
         run: |
@@ -54,14 +56,19 @@ jobs:
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALL=%%i"
           call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat"
           set "PATH=%PROBE_BIN%;%PATH%"
+          if "%PROBE_CC%"=="clang-cl" set "PATH=%VCINSTALLDIR%Tools\Llvm\x64\bin;%PATH%"
           echo === Windows build
           ver
           echo === Visual Studio
           "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property catalog_productDisplayVersion
           echo === cl
           cl
-          echo === clang-cl
+          echo === clang-cl, first on PATH
           clang-cl --version
+          echo === clang-cl, bundled with Visual Studio
+          "%VCINSTALLDIR%Tools\Llvm\x64\bin\clang-cl.exe" --version
+          echo === clang-cl, standalone LLVM
+          "%ProgramFiles%\LLVM\bin\clang-cl.exe" --version
           echo === where
           where cl clang-cl cmake ninja
           echo === cmake
@@ -95,6 +102,7 @@ jobs:
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALL=%%i"
           call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat"
           set "PATH=%PROBE_BIN%;%PATH%"
+          if "%PROBE_CC%"=="clang-cl" set "PATH=%VCINSTALLDIR%Tools\Llvm\x64\bin;%PATH%"
           where %PROBE_CC% >nul 2>&1
           if errorlevel 1 (
             > step-a.log echo %PROBE_CC% not on the image
@@ -162,6 +170,7 @@ jobs:
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALL=%%i"
           call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat"
           set "PATH=%PROBE_BIN%;%PATH%"
+          if "%PROBE_CC%"=="clang-cl" set "PATH=%VCINSTALLDIR%Tools\Llvm\x64\bin;%PATH%"
           python -m pip install cibuildwheel==4.2.0
           python -m cibuildwheel --output-dir wheelhouse > step-b.log 2>&1
           set "RC=%ERRORLEVEL%"

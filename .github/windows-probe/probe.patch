@@ -1,0 +1,140 @@
+SPDX-FileCopyrightText: 2026 Adam Fidel
+SPDX-License-Identifier: MIT
+
+Probe-only: splits a narrow generic copy of the path in components_of, and
+holds std::array iterators by value rather than as pointers.
+
+diff --git a/src/bcp47/tables.cpp b/src/bcp47/tables.cpp
+index cd5f96c..06ce170 100644
+--- a/src/bcp47/tables.cpp
++++ b/src/bcp47/tables.cpp
+@@ -260,7 +260,7 @@ std::optional<rights_status_class> classify_rights_statement(std::string_view st
+         "binary_search needs a sorted table"
+     );
+ 
+-    auto const* const found =
++    auto const found =
+         std::ranges::lower_bound(statements, stripped, {}, &rights_statement_row::uri);
+     if (found == statements.end() || found->uri != stripped)
+         return std::nullopt;
+@@ -509,8 +509,7 @@ std::optional<std::string_view> shortest_language_subtag(std::string_view subtag
+         "binary_search needs a sorted table"
+     );
+ 
+-    auto const* const found =
+-        std::ranges::lower_bound(rows, subtag, {}, &language_subtag_row::three);
++    auto const found = std::ranges::lower_bound(rows, subtag, {}, &language_subtag_row::three);
+ 
+     if (found == rows.end() || found->three != subtag)
+         return std::nullopt;
+@@ -611,8 +610,7 @@ std::optional<license_permissions> find_license_permissions(std::string_view spd
+         "binary_search needs a sorted table"
+     );
+ 
+-    auto const* const found =
+-        std::ranges::lower_bound(rows, spdx_id, {}, &license_permissions_row::id);
++    auto const found = std::ranges::lower_bound(rows, spdx_id, {}, &license_permissions_row::id);
+     if (found == rows.end() || found->id != spdx_id)
+         return std::nullopt;
+ 
+diff --git a/src/loader/v2/reader.cpp b/src/loader/v2/reader.cpp
+index 059c463..10bfdbf 100644
+--- a/src/loader/v2/reader.cpp
++++ b/src/loader/v2/reader.cpp
+@@ -67,8 +67,7 @@ using vocabulary = std::array<std::pair<std::string_view, E>, N>;
+ template <typename E, std::size_t N>
+ E from_token(vocabulary<E, N> const& known, std::string_view token, E fallback)
+ {
+-    auto const* const found =
+-        std::ranges::find(known, token, &std::pair<std::string_view, E>::first);
++    auto const found = std::ranges::find(known, token, &std::pair<std::string_view, E>::first);
+ 
+     return found == known.end() ? fallback : found->second;
+ }
+@@ -245,9 +244,9 @@ oars_rating read_oars(toml::table const& system)
+ 
+     for (auto& descriptor : read_descriptors(system))
+     {
+-        auto const* const info =
++        auto const info =
+             std::ranges::find(oars_attributes, descriptor.key, &oars_attribute_info::key);
+-        auto const* const level = std::ranges::find(
++        auto const level = std::ranges::find(
+             levels, descriptor.value, &std::pair<std::string_view, oars_level>::first
+         );
+ 
+diff --git a/src/model/card.cpp b/src/model/card.cpp
+index a386961..b4294a1 100644
+--- a/src/model/card.cpp
++++ b/src/model/card.cpp
+@@ -42,7 +42,7 @@ std::string_view to_string(rank r) noexcept
+ 
+ std::optional<suit> suit_from_string(std::string_view text) noexcept
+ {
+-    auto const* const it = std::ranges::find(suit_names, text);
++    auto const it = std::ranges::find(suit_names, text);
+ 
+     if (it == suit_names.end())
+         return std::nullopt;
+@@ -52,7 +52,7 @@ std::optional<suit> suit_from_string(std::string_view text) noexcept
+ 
+ std::optional<rank> rank_from_string(std::string_view text) noexcept
+ {
+-    auto const* const it = std::ranges::find(rank_names, text);
++    auto const it = std::ranges::find(rank_names, text);
+ 
+     if (it == rank_names.end())
+         return std::nullopt;
+diff --git a/src/seating/seating.cpp b/src/seating/seating.cpp
+index 70d65b6..7d5664b 100644
+--- a/src/seating/seating.cpp
++++ b/src/seating/seating.cpp
+@@ -58,7 +58,7 @@ seat seat_card(
+     if (source_pattern == deck_pattern)
+         return {.at = written_at, .outcome = seating_outcome::agree};
+ 
+-    auto const* const pair = std::ranges::find_if(
++    auto const pair = std::ranges::find_if(
+         known_pairs,
+         [&](reseating const& known)
+         {
+diff --git a/src/validation/catalogue.cpp b/src/validation/catalogue.cpp
+index d6b9e47..d4f8134 100644
+--- a/src/validation/catalogue.cpp
++++ b/src/validation/catalogue.cpp
+@@ -1534,7 +1534,7 @@ static_assert(
+ 
+ [[nodiscard]] std::optional<std::size_t> index_of(std::string_view code) noexcept
+ {
+-    auto const* const found = std::ranges::lower_bound(catalogue, code, {}, &rule::code);
++    auto const found = std::ranges::lower_bound(catalogue, code, {}, &rule::code);
+     if (found == catalogue.end() || found->code != code)
+         return std::nullopt;
+ 
+diff --git a/src/vocab/asset_grammar.cpp b/src/vocab/asset_grammar.cpp
+index 15829c0..f77a918 100644
+--- a/src/vocab/asset_grammar.cpp
++++ b/src/vocab/asset_grammar.cpp
+@@ -10,6 +10,7 @@
+ #include <charconv>
+ #include <filesystem>
+ #include <optional>
++#include <string>
+ #include <string_view>
+ #include <system_error>
+ 
+@@ -110,11 +111,11 @@ asset_filename asset_filename::from_filename(std::string_view filename) noexcept
+ 
+ path_parts components_of(std::filesystem::path const& relative) noexcept
+ {
+-    // We'll need to update this strategy when we support Windows
+-    static_assert(std::filesystem::path::preferred_separator == '/');
++    thread_local std::string narrow;
++    narrow = relative.generic_string();
+ 
+     path_parts found;
+-    for (auto const one : pieces(std::string_view{relative.native()}, '/'))
++    for (auto const one : pieces(std::string_view{narrow}, '/'))
+     {
+         if (found.size == found.parts.size())
+             return {};
