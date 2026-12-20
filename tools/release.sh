@@ -54,8 +54,8 @@ optional, at any point:
        release.sh ci              watch CI on HEAD (run after push, before publish)
        release.sh dry-run         build every artifact and upload to TestPyPI
 
-macOS wheel dry run, uploaded to TestPyPI:
-       gh workflow run macos-wheel.yml -f ref=main -f repository=testpypi
+late macOS wheel, when its leg of the release run can no longer be re-run:
+       gh workflow run release.yml --ref vX.Y.Z -f repository=pypi
 
 Between prepare and tag, write the notes under the new heading in CHANGELOG.md.
 The template is the HTML comment at the top of that file.
@@ -470,7 +470,8 @@ phase_publish() {
   ok "released $tag:"
   echo ""
   echo "   gh run list --workflow release.yml --limit 1"
-  echo "   gh run list --workflow macos-wheel.yml --limit 1"
+  echo ""
+  echo "If only the macOS leg fails, use \"Re-run failed jobs\" on that run."
 }
 
 # --------------------------------------------------------------------- ci ----
@@ -500,7 +501,7 @@ phase_dry_run() {
   before=$(gh run list --workflow release.yml --event workflow_dispatch --limit 1 \
     --json databaseId --jq '.[0].databaseId // 0')
 
-  gh workflow run release.yml --ref "$BRANCH" -f publish=true
+  gh workflow run release.yml --ref "$BRANCH" -f repository=testpypi
 
   local id="$before"
   for _ in $(seq 1 30); do
