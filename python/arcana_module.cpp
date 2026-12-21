@@ -44,11 +44,19 @@ PyObject* deck_error_type = nullptr;
 
 [[noreturn]] void raise_deck_error(error const& problem)
 {
-    nb::object exception =
-        nb::steal(PyObject_CallFunction(deck_error_type, "s", problem.message.c_str()));
+    // sanitize messages that might contain raw non UTF-8 bytes
+    PyObject* const decoded = PyUnicode_DecodeUTF8(
+        problem.message.data(), static_cast<Py_ssize_t>(problem.message.size()), "backslashreplace"
+    );
+
+    if (decoded == nullptr)
+        throw nb::python_error();
+
+    nb::object const message = nb::steal(decoded);
+    nb::object const exception = nb::handle{deck_error_type}(message);
 
     exception.attr("code") = problem.code;
-    exception.attr("message") = problem.message;
+    exception.attr("message") = message;
 
     PyErr_SetObject(deck_error_type, exception.ptr());
     throw nb::python_error();

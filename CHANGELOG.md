@@ -14,6 +14,13 @@ Release description
 ### Fixed
 -->
 
+## [Unreleased]
+
+### Fixed
+
+- Fix crash when reading from paths with non-valid UTF-8 characters.
+
+
 ## [0.5.2] - 2026-12-06
 
 - Support for reading, creating and writing surrogate files.
