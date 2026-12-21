@@ -3,7 +3,7 @@
 
 #pragma once
 
-// Replacing a file so a reader sees the old one or the new one, never a part
+// Replacing a file atomically
 
 #include <arcana/error.hpp>
 
@@ -14,7 +14,7 @@
 namespace arcana::detail
 {
 
-// An io_error reading "<path>: <what>"
+// An io_error with format "<path>: <what>"
 [[nodiscard]] std::unexpected<error> io_failure(
     std::filesystem::path const& path, std::string_view what
 );

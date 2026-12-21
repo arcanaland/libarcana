@@ -34,8 +34,8 @@ std::unexpected<error> invalid(std::string message)
     );
 }
 
-// The root's directory and the lowercased extension `source` is written with
-std::expected<std::pair<fs::path, std::string>, error> checked_target(
+// The root's directory and the lowercased extension
+std::expected<std::pair<fs::path, std::string>, error> validate_output_path(
     fs::path const& deck_root, std::string_view image_root, fs::path const& source
 )
 {
@@ -90,7 +90,7 @@ std::expected<fs::path, error> write_card_image(
     if (auto const parsed = card_reference::parse(canonical); !parsed || *parsed != ref)
         return invalid(std::format("'{}' is not a card reference", canonical));
 
-    auto const target = checked_target(deck_root, image_root, source);
+    auto const target = validate_output_path(deck_root, image_root, source);
     if (!target)
         return std::unexpected(target.error());
 
@@ -100,6 +100,7 @@ std::expected<fs::path, error> write_card_image(
     auto filename = id.is_major() ? major_key(id) : rank_key(id);
     if (ref.variant_key)
         filename += std::format(".{}", *ref.variant_key);
+
     filename += std::format(".{}", extension);
 
     auto const directory = id.is_major() ? root / "major_arcana"
@@ -116,7 +117,7 @@ std::expected<fs::path, error> write_card_back_image(
     if (!is_custom_name(design_key))
         return invalid(std::format("'{}' is not a card back design key", design_key));
 
-    auto const target = checked_target(deck_root, image_root, source);
+    auto const target = validate_output_path(deck_root, image_root, source);
     if (!target)
         return std::unexpected(target.error());
 

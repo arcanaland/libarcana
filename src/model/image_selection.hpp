@@ -3,7 +3,7 @@
 
 #pragma once
 
-// Picking one artwork by kind and size, for a card and a card back alike
+// Picking one artwork by kind and size
 
 #include <arcana/card.hpp>
 

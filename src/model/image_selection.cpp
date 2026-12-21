@@ -29,20 +29,20 @@ std::optional<card_image> best_of_kind(
     auto candidates =
         images | std::views::filter([kind](card_image const& image) { return image.kind == kind; });
 
-    // A sized image first, then the right side of the target, then closest.
-    // break ties toward the preferred side
     auto const rank_of = [target, size_field, prefer_at_least](card_image const& image)
     {
         auto const& size = image.*size_field;
         if (!size)
             return std::tuple{true, false, 0, 0};
 
+        // break ties toward the preferred side
         bool const wrong_side = prefer_at_least ? (*size < target) : (*size > target);
         return std::tuple{
             false, wrong_side, std::abs(*size - target), prefer_at_least ? *size : -*size
         };
     };
 
+    // A sized image first, then the right side of the target, then closest.
     auto const best = std::ranges::min_element(candidates, {}, rank_of);
 
     if (best == std::ranges::end(candidates))

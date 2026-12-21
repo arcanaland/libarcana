@@ -265,13 +265,16 @@ struct card_back_design
 
     std::optional<surrogate_file> surrogate;
 
-    // Every artwork of the design across the image roots, sorted by root name, with
-    // the top-level card_backs/ last. An explicit image path is the only one
+    // Every artwork of the design across the image roots
     std::vector<card_image> images;
 
-    // Each prefers the same size `card`'s does. One of no size comes last
+    // Return the best raster image for a height
     [[nodiscard]] std::optional<card_image> best_raster_for_height(int target_height) const;
+
+    // Return the best ansi for a height
     [[nodiscard]] std::optional<card_image> best_ansi_for_lines(int target_lines) const;
+
+    // Return the SVG
     [[nodiscard]] std::optional<card_image> scalable_image() const;
 };
 
