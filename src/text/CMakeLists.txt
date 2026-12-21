@@ -6,4 +6,5 @@ arcana_add_internal_library(
     HEADERS
         ascii.hpp
         text.hpp
+        utf8_path.hpp
 )

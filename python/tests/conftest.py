@@ -10,8 +10,9 @@ import pytest
 @pytest.fixture(scope="session")
 def fixtures_dir() -> Path:
     root = os.environ.get("ARCANA_FIXTURES_DIR")
-    assert root, "ARCANA_FIXTURES_DIR must point at libarcana's tests/fixtures"
-    return Path(root)
+    if root:
+        return Path(root)
+    return Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 
 
 @pytest.fixture

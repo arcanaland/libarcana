@@ -29,10 +29,10 @@ for build_dir in (repo_root / "build" / "python", repo_root / "build" / "RelWith
 if init.name != "__init__.py":
     sys.exit(f"arcana_tarot is not a package: {init}")
 
-extensions = sorted(p.name for p in package_dir.glob("*.so"))
+extensions = sorted(p.name for p in package_dir.iterdir() if p.suffix in (".so", ".pyd"))
 print(f"extensions in {package_dir.name}/ = {extensions}")
 if len(extensions) != 1 or not extensions[0].startswith("_core."):
-    sys.exit(f"expected exactly one extension named _core.*.so, found {extensions}")
+    sys.exit(f"expected exactly one extension named _core.*.so or _core.*.pyd, found {extensions}")
 
 missing = [name for name in arcana_tarot.__all__ if not hasattr(arcana_tarot, name)]
 if missing:

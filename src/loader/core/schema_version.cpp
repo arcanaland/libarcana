@@ -4,6 +4,7 @@
 #include "schema_version.hpp"
 
 #include <text.hpp>
+#include <utf8_path.hpp>
 #include "manifest.hpp"
 
 #include <charconv>
@@ -42,7 +43,7 @@ error malformed(std::filesystem::path const& deck_directory, std::string detail)
     return error{
         .code = error_code::parse_error,
         .message = std::format(
-            "{}: {}", (deck_directory / deck_manifest_filename).string(), std::move(detail)
+            "{}: {}", utf8_of(deck_directory / deck_manifest_filename), std::move(detail)
         )
     };
 }

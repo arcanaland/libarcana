@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <charconv>
-#include <filesystem>
 #include <optional>
 #include <string_view>
 #include <system_error>
@@ -108,13 +107,10 @@ asset_filename asset_filename::from_filename(std::string_view filename) noexcept
     return result;
 }
 
-path_parts components_of(std::filesystem::path const& relative) noexcept
+path_parts components_of(std::string_view relative) noexcept
 {
-    // We'll need to update this strategy when we support Windows
-    static_assert(std::filesystem::path::preferred_separator == '/');
-
     path_parts found;
-    for (auto const one : pieces(std::string_view{relative.native()}, '/'))
+    for (auto const one : pieces(relative, '/'))
     {
         if (found.size == found.parts.size())
             return {};

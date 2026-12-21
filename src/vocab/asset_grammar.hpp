@@ -9,8 +9,8 @@
 
 #include <array>
 #include <cstddef>
-#include <filesystem>
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace arcana::data
@@ -69,9 +69,9 @@ struct path_parts
     }
 };
 
-// Splits a deck-relative path
-[[nodiscard]] path_parts components_of(std::filesystem::path const& relative) noexcept;
+// Splits a deck-relative path, spelled in UTF-8 with `/` separators
+[[nodiscard]] path_parts components_of(std::string_view relative) noexcept;
 
-path_parts components_of(std::filesystem::path&&) = delete;  // must outlive input
+path_parts components_of(std::string&&) = delete;  // must outlive input
 
 }  // namespace arcana::data

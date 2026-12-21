@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       repository:
-        description: Where to upload. pypi uploads only a missing macOS wheel.
+        description: Where to upload. pypi uploads only missing macOS and Windows wheels.
         type: choice
         options: [none, testpypi, pypi]
         default: none
@@ -185,3 +185,61 @@ jobs:
         with:
           repository-url: ${{ needs.macos-gate.outputs.repository == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
           skip-existing: ${{ needs.macos-gate.outputs.repository == 'testpypi' }}
+
+  windows-gate:
+    name: Check the index for a Windows x64 wheel
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+      repository: ${{ steps.check.outputs.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: check
+        env:
+          INPUT_REPOSITORY: ${{ inputs.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = release ]; then
+            repository=pypi
+          else
+            repository=$INPUT_REPOSITORY
+          fi
+          echo "repository=$repository" >>"$GITHUB_OUTPUT"
+          if [ "$repository" = none ]; then
+            echo "present=false" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          status=0
+          python3 tools/wheel_on_index.py --index "$repository" --platform 'win_amd64' || status=$?
+          case $status in
+          0) echo "present=true" >>"$GITHUB_OUTPUT" ;;
+          1) echo "present=false" >>"$GITHUB_OUTPUT" ;;
+          *) exit 1 ;;
+          esac
+
+  windows-wheel:
+    needs: [windows-gate]
+    if: needs.windows-gate.outputs.present != 'true'
+    uses: ./.github/workflows/windows-build.yml
+    with:
+      ref: ${{ github.sha }}
+
+  publish-windows:
+    name: Publish Windows wheel to ${{ needs.windows-gate.outputs.repository }}
+    needs: [windows-gate, windows-wheel]
+    if: needs.windows-gate.outputs.repository != 'none'
+    runs-on: ubuntu-latest
+    environment: ${{ needs.windows-gate.outputs.repository }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-wheel
+          path: dist
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ needs.windows-gate.outputs.repository == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
+          skip-existing: ${{ needs.windows-gate.outputs.repository == 'testpypi' }}

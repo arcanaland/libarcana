@@ -4,6 +4,7 @@
 #include "assets.hpp"
 
 #include <asset_grammar.hpp>
+#include <utf8_path.hpp>
 
 #include <toml++/toml.hpp>
 
@@ -46,7 +47,8 @@ void add_image_paths(std::vector<std::string>& found, toml::node_view<toml::node
 
 std::optional<asset_location> locate_asset(std::filesystem::path const& relative)
 {
-    auto const parts = data::components_of(relative);
+    auto const generic = generic_utf8_of(relative);
+    auto const parts = data::components_of(generic);
 
     // The top-level card back directory: card_backs/<file>.
     if (parts.size == 2 && parts[0] == "card_backs")

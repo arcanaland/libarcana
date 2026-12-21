@@ -11,12 +11,14 @@ arcana_add_internal_library(
         ordering.hpp
         schema_version.hpp
         standard_cards.hpp
+        toml_file.hpp
         toml_read.hpp
     SOURCES
         document.cpp
         names.cpp
         ordering.cpp
         schema_version.cpp
+        toml_file.cpp
 )
 
 arcana_link_internal(arcana-loader-core PUBLIC arcana-model)

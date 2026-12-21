@@ -8,6 +8,7 @@
 #include <identifiers.hpp>
 #include <probe.hpp>
 #include <spec.hpp>
+#include <utf8_path.hpp>
 
 #include <arcana/deck.hpp>
 
@@ -107,7 +108,7 @@ void check_ignored_card_back_file(check_context const& ctx)
         ctx.report({
             .message = std::format(
                 "'{}' is in a card back directory but defines no design, so it is never shown",
-                back.file->relative.generic_string()
+                generic_utf8_of(back.file->relative)
             ),
             .path = back.file->relative,
         });

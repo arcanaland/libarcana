@@ -12,6 +12,7 @@
 
 #include <manifest.hpp>
 #include <summary.hpp>
+#include <utf8_path.hpp>
 
 #include <algorithm>
 #include <format>
@@ -62,7 +63,7 @@ std::vector<std::filesystem::path> scan_deck_directories(
                 continue;
             }
 
-            if (claimed.insert(candidate.filename().string()).second)
+            if (claimed.insert(utf8_of(candidate.filename())).second)
                 directories.push_back(std::move(candidate));
         }
     }
@@ -99,7 +100,7 @@ std::shared_ptr<detail::library_snapshot const> scan(
 
         next.malformed.push_back(
             malformed_deck{
-                .directory_name = dir.filename().string(),
+                .directory_name = utf8_of(dir.filename()),
                 .path = dir,
                 .problem = std::move(summary.error())
             }
@@ -230,7 +231,7 @@ std::expected<deck, error> deck_library::load_cached(
     std::filesystem::path const& deck_directory
 ) const
 {
-    auto key = deck_directory.lexically_normal().string();
+    auto key = utf8_of(deck_directory.lexically_normal());
 
     if (auto const cached = cache_->loaded.find(key); cached != cache_->loaded.end())
         return cached->second;

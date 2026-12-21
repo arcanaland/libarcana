@@ -22,4 +22,5 @@ arcana_link_internal(
         arcana-discovery
         arcana-loader-v1
         arcana-loader-v2
+        arcana-text
 )

@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 Adam Fidel
+# SPDX-License-Identifier: MIT
+
+name: Windows wheel build
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit, branch or tag to build
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    name: Build Windows x64 wheel
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # vcvars64 prepends Visual Studio's own CMake and Ninja, so every cmd
+      # step puts these back in front afterwards
+      - name: Install CMake and Ninja
+        shell: pwsh
+        run: |
+          python -m pip install "cmake>=4.3" ninja
+          $bin = python -c "import cmake, ninja; print(cmake.CMAKE_BIN_DIR + ';' + ninja.BIN_DIR)"
+          "TOOL_BIN=$bin" >> $env:GITHUB_ENV
+
+      # The image's standalone LLVM is too old for the STL, so the clang-cl
+      # bundled with Visual Studio goes first on PATH
+      - name: Report the toolchain
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALL=%%i"
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat"
+          set "PATH=%VCINSTALLDIR%Tools\Llvm\x64\bin;%TOOL_BIN%;%PATH%"
+          "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property catalog_productDisplayVersion
+          where clang-cl cmake ninja
+          clang-cl --version
+          cmake --version
+
+      - name: Build and test the wheel
+        shell: cmd
+        env:
+          CIBW_BUILD_VERBOSITY: "1"
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VSINSTALL=%%i"
+          call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat"
+          set "PATH=%VCINSTALLDIR%Tools\Llvm\x64\bin;%TOOL_BIN%;%PATH%"
+          python -m pip install cibuildwheel==4.2.0
+          python -m cibuildwheel --platform windows --output-dir wheelhouse
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-wheel
+          path: wheelhouse/*.whl
+          if-no-files-found: error

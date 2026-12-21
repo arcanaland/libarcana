@@ -8,6 +8,7 @@
 #include <facts.hpp>
 #include <spec.hpp>
 #include <text.hpp>
+#include <utf8_path.hpp>
 
 #include <arcana/card.hpp>
 #include <arcana/deck.hpp>
@@ -89,7 +90,7 @@ bool is_always_present(card_id const& id)
 // True where this artwork is a file the deck actually has
 bool resolves(check_context const& ctx, card_image const& image)
 {
-    auto const relative = image.path.lexically_relative(ctx.d.root_path()).generic_string();
+    auto const relative = generic_utf8_of(image.path.lexically_relative(ctx.d.root_path()));
 
     return !relative.empty() && ctx.facts.file_at(relative) != nullptr;
 }
@@ -268,13 +269,13 @@ std::optional<std::string> card_of_file(std::filesystem::path const& relative)
     if (!where || where->card_back || where->kind == image_kind::surrogate)
         return std::nullopt;
     // chain, so such a file is not artwork the deck resolves.
-    auto const name = relative.filename().string();
+    auto const name = utf8_of(relative.filename());
     if (!chain_admits(where->kind, extension_of(name)))
         return std::nullopt;
 
     std::vector<std::string> parts;
     for (auto const& part : relative)
-        parts.push_back(part.string());
+        parts.push_back(utf8_of(part));
 
     auto const base = before(parts.back(), '.');
 

@@ -3,7 +3,10 @@
 
 #include "names.hpp"
 
+#include "toml_file.hpp"
 #include "toml_read.hpp"
+
+#include <utf8_path.hpp>
 
 #include <system_error>
 #include <utility>
@@ -32,7 +35,7 @@ fs::path names_file_for(fs::path const& names_dir, std::string_view language)
         return {};
 
     std::error_code ec;
-    fs::path candidate = names_dir / (std::string(language) + ".toml");
+    fs::path candidate = names_dir / path_from_utf8(std::string(language) + ".toml");
 
     if (fs::is_regular_file(candidate, ec))
         return candidate;
@@ -79,11 +82,11 @@ name_catalog name_catalog::load(
     if (chosen.empty())
         return result;
 
-    auto parsed = toml::parse_file(chosen.string());
+    auto parsed = parse_toml_file(chosen);
     if (!parsed)
         return result;
 
-    result.table_ = std::move(parsed).table();
+    result.table_ = *std::move(parsed);
     result.loaded_ = true;
     return result;
 }

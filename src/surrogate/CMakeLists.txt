@@ -8,6 +8,6 @@ arcana_add_internal_library(
     SOURCES extract.cpp surrogate.cpp writer.cpp
 )
 
-arcana_link_internal(arcana-surrogate PUBLIC arcana-model PRIVATE arcana-palette)
+arcana_link_internal(arcana-surrogate PUBLIC arcana-model PRIVATE arcana-palette arcana-text)
 target_link_libraries(arcana-surrogate PRIVATE tomlplusplus::tomlplusplus)
 target_compile_definitions(arcana-surrogate PRIVATE TOML_EXCEPTIONS=0)
