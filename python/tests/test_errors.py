@@ -11,10 +11,12 @@ import pytest
 from conftest import write_broken_deck, write_deck
 
 
-# I mean really... who would do this???
 def non_utf8_root(tmp_path: Path) -> Path:
-    if sys.getfilesystemencoding() != "utf-8":
-        pytest.skip("needs a filesystem encoding of utf-8")
+    if (sys.getfilesystemencoding(), sys.getfilesystemencodeerrors()) != (
+        "utf-8",
+        "surrogateescape",
+    ):
+        pytest.skip("needs undecodable bytes in a file name")
 
     root = Path(os.fsdecode(os.fsencode(tmp_path) + b"/Zo\xeb"))
     try:
