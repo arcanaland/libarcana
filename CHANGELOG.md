@@ -16,6 +16,14 @@ Release description
 
 ## [Unreleased]
 
+### Added
+
+- A Windows x64 wheel (`win_amd64`). Building from the sdist on Windows is unsupported; install with `--only-binary arcana-tarot`.
+
+### Changed
+
+- `deck_library_path()` follows the deck spec's platform conventions: `~/Library/Application Support/tarot/decks` on macOS and `%LOCALAPPDATA%\tarot\decks` on Windows. Linux is unchanged.
+
 ### Fixed
 
 - Fix crash when reading from paths with non-valid UTF-8 characters.

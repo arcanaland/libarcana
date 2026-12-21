@@ -7,6 +7,8 @@
 #include <arcana/surrogate.hpp>
 #include <arcana/version.hpp>
 
+#include <utf8_path.hpp>
+
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -45,7 +47,7 @@ std::unexpected<error> io_failure(fs::path const& path, std::string_view what)
     return std::unexpected(
         error{
             .code = error_code::io_error,
-            .message = std::format("{}: {}", path.generic_string(), what)
+            .message = std::format("{}: {}", generic_utf8_of(path), what)
         }
     );
 }
@@ -139,7 +141,7 @@ fs::path temporary_beside(fs::path const& path)
     auto const stamp = std::chrono::steady_clock::now().time_since_epoch().count();
 
     return path.parent_path() /
-           std::format(".{}.{}-{}.tmp", path.filename().string(), stamp, counter.fetch_add(1));
+           std::format(".{}.{}-{}.tmp", utf8_of(path.filename()), stamp, counter.fetch_add(1));
 }
 
 std::expected<void, error> write_bytes(fs::path const& path, std::string_view bytes)
@@ -239,9 +241,9 @@ std::expected<fs::path, error> surrogate_path(
     if (id.is_major())
         path /= "major_arcana";
     else
-        path = path / "minor_arcana" / suit_key(id);
+        path = path / "minor_arcana" / path_from_utf8(suit_key(id));
 
-    return path / (stem + ".toml");
+    return path / path_from_utf8(stem + ".toml");
 }
 
 std::expected<fs::path, error> surrogate_back_path(std::string_view design_key)
@@ -249,7 +251,8 @@ std::expected<fs::path, error> surrogate_back_path(std::string_view design_key)
     if (!is_custom_name(design_key))
         return invalid(std::format("'{}' is not a card back design key", design_key));
 
-    return fs::path{"surrogate"} / "card_backs" / std::format("{}.toml", design_key);
+    return fs::path{"surrogate"} / "card_backs" /
+           path_from_utf8(std::format("{}.toml", design_key));
 }
 
 }  // namespace detail

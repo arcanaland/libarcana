@@ -6,6 +6,7 @@
 #include <ascii.hpp>
 #include <identifiers.hpp>
 #include <text.hpp>
+#include <utf8_path.hpp>
 #include "assets.hpp"
 #include "context.hpp"
 #include "spec.hpp"
@@ -71,7 +72,7 @@ std::vector<back_file> classify_back_files(
 {
     auto const is_declared_image = [&declared](deck_file const& file)
     {
-        auto const shown = file.relative.generic_string();
+        auto const shown = generic_utf8_of(file.relative);
 
         return std::ranges::any_of(
             declared, [&shown](auto const& one) { return one.second == shown; }
@@ -85,7 +86,7 @@ std::vector<back_file> classify_back_files(
         if (!where || !where->card_back)
             continue;
 
-        auto const name = file.relative.filename().string();
+        auto const name = utf8_of(file.relative.filename());
         auto const stem = stem_of(name);
 
         bool const ignored =
@@ -215,7 +216,7 @@ void collect_from_file(deck_file const& file, std::vector<coined_name>& found)
     // file below it is nested, and components_of drops a path that deep
     std::vector<std::string> parts;
     for (auto const& component : file.relative)
-        parts.push_back(component.string());
+        parts.push_back(utf8_of(component));
 
     if (parts.empty())
         return;
@@ -328,17 +329,17 @@ bool deck_facts::reachable(deck_file const& file, image_kind wanted) const
     if (where && (!where->kind || *where->kind == wanted))
         return true;
 
-    return std::ranges::contains(declared, file.relative.generic_string());
+    return std::ranges::contains(declared, generic_utf8_of(file.relative));
 }
 
 deck_facts::deck_facts(std::span<deck_file const> files, toml::table const& doc, std::uint8_t major)
 {
     for (auto const& file : files)
     {
-        this->by_path.try_emplace(file.relative.generic_string(), &file);
+        this->by_path.try_emplace(generic_utf8_of(file.relative), &file);
 
-        auto const directory = file.relative.parent_path().generic_string();
-        auto const name = file.relative.filename().string();
+        auto const directory = generic_utf8_of(file.relative.parent_path());
+        auto const name = utf8_of(file.relative.filename());
         auto const stem = stem_of(name);
 
         this->by_stem[stem_key{directory, std::string{stem}}].push_back(&file);

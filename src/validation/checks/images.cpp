@@ -7,6 +7,7 @@
 #include <assets.hpp>
 #include <facts.hpp>
 #include <probe.hpp>
+#include <utf8_path.hpp>
 
 #include <arcana/card.hpp>
 
@@ -34,7 +35,7 @@ void report_misplaced(
 {
     for (auto const& file : ctx.files)
     {
-        auto const name = file.relative.filename().string();
+        auto const name = utf8_of(file.relative.filename());
         if (chain_format_of(extension_of(name)) != format)
             continue;
 
@@ -42,7 +43,7 @@ void report_misplaced(
             continue;
 
         ctx.report({
-            .message = std::format("'{}' {}", file.relative.generic_string(), what),
+            .message = std::format("'{}' {}", generic_utf8_of(file.relative), what),
             .path = file.relative,
         });
     }
@@ -56,7 +57,8 @@ std::optional<std::string> card_of_raster(deck_file const& file)
         return std::nullopt;
 
     // locate_asset has vouched for the shape, so the path fits a location
-    auto const parts = data::components_of(file.relative);
+    auto const relative = generic_utf8_of(file.relative);
+    auto const parts = data::components_of(relative);
 
     auto const base = data::asset_filename::from_filename(parts[parts.size - 1]).base;
     if (base.empty())
@@ -119,13 +121,13 @@ void check_stem_case_collision(check_context const& ctx)
 {
     for (auto const& [where, group] : ctx.facts.by_folded_stem)
     {
-        auto const first = group.front()->relative.filename().string();
+        auto const first = utf8_of(group.front()->relative.filename());
         auto const kept = stem_of(first);
 
         std::vector<std::string_view> reported;
         for (auto const* file : group | std::views::drop(1))
         {
-            auto const name = file->relative.filename().string();
+            auto const name = utf8_of(file->relative.filename());
             auto const stem = stem_of(name);
 
             if (stem == kept || std::ranges::contains(reported, stem))
@@ -135,7 +137,7 @@ void check_stem_case_collision(check_context const& ctx)
             ctx.report({
                 .message = std::format(
                     "'{}' and '{}' have stems differing only in case",
-                    file->relative.generic_string(), group.front()->relative.generic_string()
+                    generic_utf8_of(file->relative), generic_utf8_of(group.front()->relative)
                 ),
                 .path = file->relative,
             });
@@ -151,7 +153,7 @@ void check_duplicate_chain_extension(check_context const& ctx)
         if (!where || (where->kind && *where->kind != image_kind::raster))
             return chain_format::none;
 
-        auto const name = file.relative.filename().string();
+        auto const name = utf8_of(file.relative.filename());
         auto const format = chain_format_of(extension_of(name));
 
         return format == chain_format::svg || format == chain_format::toml ? chain_format::none
@@ -183,7 +185,7 @@ void check_duplicate_chain_extension(check_context const& ctx)
                 .message = std::format(
                     "'{}' and '{}' have the same name with different extensions, is that "
                     "intentional?",
-                    file->relative.generic_string(), first->relative.generic_string()
+                    generic_utf8_of(file->relative), generic_utf8_of(first->relative)
                 ),
                 .path = file->relative,
             });
@@ -203,7 +205,7 @@ void check_ignored_image_root_lookalike(check_context const& ctx)
         // depth, and components_of drops a path deeper than a discovery location
         std::vector<std::string> parts;
         for (auto const& one : file.relative)
-            parts.push_back(one.string());
+            parts.push_back(utf8_of(one));
 
         // A card subtree needs a directory above it and a file below it.
         if (parts.size() < 3)
@@ -221,7 +223,7 @@ void check_ignored_image_root_lookalike(check_context const& ctx)
                 "'{}' contains a {} subtree but is not an image root, so discovery ignores it",
                 parts[0], parts[1]
             ),
-            .path = std::filesystem::path{parts[0]},
+            .path = path_from_utf8(parts[0]),
         });
     }
 }

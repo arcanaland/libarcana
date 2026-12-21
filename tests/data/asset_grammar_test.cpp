@@ -8,8 +8,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
-#include <filesystem>
 #include <optional>
+#include <string>
 #include <string_view>
 
 using arcana::image_kind;
@@ -166,20 +166,20 @@ TEST_CASE("a filename splits at the first and last dot", "[asset_grammar]")
 
 TEST_CASE("a deck-relative path splits into its components", "[asset_grammar]")
 {
-    std::filesystem::path const major_path{"h1200/major_arcana/00.png"};
+    std::string const major_path{"h1200/major_arcana/00.png"};
     auto const majors = components_of(major_path);
     REQUIRE(majors.size == 3);
     CHECK(majors[0] == "h1200");
     CHECK(majors[1] == "major_arcana");
     CHECK(majors[2] == "00.png");
 
-    std::filesystem::path const minor_path{"h1200/minor_arcana/cups/ace.png"};
+    std::string const minor_path{"h1200/minor_arcana/cups/ace.png"};
     auto const minors = components_of(minor_path);
     REQUIRE(minors.size == 4);
     CHECK(minors[2] == "cups");
     CHECK(minors[3] == "ace.png");
 
-    std::filesystem::path const manifest{"deck.toml"};
+    std::string const manifest{"deck.toml"};
     auto const one = components_of(manifest);
     REQUIRE(one.size == 1);
     CHECK(one[0] == "deck.toml");
@@ -187,6 +187,6 @@ TEST_CASE("a deck-relative path splits into its components", "[asset_grammar]")
 
 TEST_CASE("a path deeper than a discovery location yields nothing", "[asset_grammar]")
 {
-    std::filesystem::path const deep{"h1200/minor_arcana/cups/extra/ace.png"};
+    std::string const deep{"h1200/minor_arcana/cups/extra/ace.png"};
     CHECK(components_of(deep).size == 0);
 }

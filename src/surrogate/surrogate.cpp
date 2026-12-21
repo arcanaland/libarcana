@@ -3,6 +3,8 @@
 
 #include <arcana/surrogate.hpp>
 
+#include <utf8_path.hpp>
+
 #include <toml++/toml.hpp>
 
 #include <algorithm>
@@ -29,7 +31,7 @@ namespace fs = std::filesystem;
 std::unexpected<error> failure(error_code code, fs::path const& path, std::string_view what)
 {
     return std::unexpected(
-        error{.code = code, .message = std::format("{}: {}", path.generic_string(), what)}
+        error{.code = code, .message = std::format("{}: {}", generic_utf8_of(path), what)}
     );
 }
 
@@ -163,7 +165,7 @@ std::expected<surrogate_file, error> read_surrogate_file(fs::path const& path)
         return std::unexpected(source.error());
 
     // parse as toml
-    auto parsed = toml::parse(*source, path.generic_string());
+    auto parsed = toml::parse(*source, generic_utf8_of(path));
     if (!parsed)
         return failure(error_code::parse_error, path, parsed.error().description());
 

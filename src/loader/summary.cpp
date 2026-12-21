@@ -8,6 +8,7 @@
 #include <schema_version.hpp>
 #include <standard_cards.hpp>
 #include <toml_read.hpp>
+#include <utf8_path.hpp>
 #include <v1_compat/summary.hpp>
 
 #include <arcana/card.hpp>
@@ -62,7 +63,7 @@ std::size_t count_cards(toml::table const& document, std::filesystem::path const
     toml::table const& deck_table = *table["deck"].as_table();
 
     deck_summary summary{
-        .directory_name = deck_directory.filename().string(),
+        .directory_name = utf8_of(deck_directory.filename()),
         .path = deck_directory,
         .identifier = get_string(deck_table["identifier"]),
         .name = get_string_or(deck_table["name"]),
@@ -74,7 +75,7 @@ std::size_t count_cards(toml::table const& document, std::filesystem::path const
     };
 
     if (auto const icon = get_string(deck_table["icon"]); icon && !icon->empty())
-        summary.icon = deck_directory / *icon;
+        summary.icon = deck_directory / path_from_utf8(*icon);
 
     return summary;
 }

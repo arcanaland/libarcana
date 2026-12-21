@@ -260,7 +260,7 @@ std::optional<rights_status_class> classify_rights_statement(std::string_view st
         "binary_search needs a sorted table"
     );
 
-    auto const* const found =
+    auto const found =
         std::ranges::lower_bound(statements, stripped, {}, &rights_statement_row::uri);
     if (found == statements.end() || found->uri != stripped)
         return std::nullopt;
@@ -509,8 +509,7 @@ std::optional<std::string_view> shortest_language_subtag(std::string_view subtag
         "binary_search needs a sorted table"
     );
 
-    auto const* const found =
-        std::ranges::lower_bound(rows, subtag, {}, &language_subtag_row::three);
+    auto const found = std::ranges::lower_bound(rows, subtag, {}, &language_subtag_row::three);
 
     if (found == rows.end() || found->three != subtag)
         return std::nullopt;
@@ -611,8 +610,7 @@ std::optional<license_permissions> find_license_permissions(std::string_view spd
         "binary_search needs a sorted table"
     );
 
-    auto const* const found =
-        std::ranges::lower_bound(rows, spdx_id, {}, &license_permissions_row::id);
+    auto const found = std::ranges::lower_bound(rows, spdx_id, {}, &license_permissions_row::id);
     if (found == rows.end() || found->id != spdx_id)
         return std::nullopt;
 

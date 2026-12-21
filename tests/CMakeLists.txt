@@ -12,7 +12,8 @@ add_subdirectory(loader)
 add_subdirectory(validation)
 
 arcana_add_test(version_test LIBS arcana::arcana)
-arcana_add_test(paths_test LIBS arcana::arcana)
+# paths_platform.hpp is arcana's internal header
+arcana_add_test(paths_test LIBS arcana::arcana INCLUDES ${PROJECT_SOURCE_DIR}/src)
 arcana_add_test(card_test LIBS arcana::arcana)
 arcana_add_test(surrogate_file_test LIBS arcana::arcana
     INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/loader)

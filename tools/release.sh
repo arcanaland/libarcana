@@ -173,36 +173,39 @@ ci_run_for() {
   workflow_run_for ci.yml "$@"
 }
 
-report_macos_floor() {
+# report_floor <workflow file> <label>
+report_floor() {
+  local workflow=$1 label=$2
+
   if ! command -v gh >/dev/null; then
-    note "gh is not installed; macOS floor check not reported"
+    note "gh is not installed; $label floor check not reported"
     return
   fi
 
   local sha short run
   sha=$(git rev-parse HEAD)
   short=$(git rev-parse --short HEAD)
-  run=$(workflow_run_for macos-floor.yml "$sha" '"\(.conclusion) \(.url)"' || true)
+  run=$(workflow_run_for "$workflow" "$sha" '"\(.conclusion) \(.url)"' || true)
   if [ "${run%% *}" = "success" ]; then
-    ok "macOS floor check passed on $short: ${run#* }"
+    ok "$label floor check passed on $short: ${run#* }"
     return
   fi
 
   if [ -n "$run" ]; then
-    note "macOS floor check on $short has not passed: $run"
+    note "$label floor check on $short has not passed: $run"
   else
-    note "no macOS floor check has run on $short"
+    note "no $label floor check has run on $short"
   fi
 
   local green
-  green=$(gh run list --workflow macos-floor.yml --branch "$BRANCH" --status success --limit 1 \
+  green=$(gh run list --workflow "$workflow" --branch "$BRANCH" --status success --limit 1 \
     --json headSha --jq '.[0].headSha // empty' 2>/dev/null || true)
   if [ -n "$green" ] && git cat-file -e "$green^{commit}" 2>/dev/null; then
     note "newest green: $(git rev-parse --short "$green"), $(git rev-list --count "$green..HEAD") commit(s) behind HEAD"
   else
-    note "no green macOS floor check found on $BRANCH"
+    note "no green $label floor check found on $BRANCH"
   fi
-  note "start one with: gh workflow run macos-floor.yml"
+  note "start one with: gh workflow run $workflow"
 }
 
 # ---------------------------------------------------------------- prepare ----
@@ -360,7 +363,8 @@ phase_tag() {
     printf '%s\n' "$others"
   fi
 
-  report_macos_floor
+  report_floor macos-floor.yml macOS
+  report_floor windows-floor.yml Windows
   echo ""
 
   confirm "Commit the release and create $tag?"

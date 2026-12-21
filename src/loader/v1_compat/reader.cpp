@@ -8,6 +8,7 @@
 #include <standard_cards.hpp>
 #include <text.hpp>
 #include <toml_read.hpp>
+#include <utf8_path.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -172,7 +173,7 @@ void deck_reader::parse_card_backs()
                 fs::path image;
 
                 if (!image_ref.empty())
-                    image = root_ / image_ref;
+                    image = root_ / path_from_utf8(image_ref);
 
                 auto id = std::string(key.str());
                 auto alt_text = coalesce_alt_text(
@@ -206,7 +207,7 @@ void deck_reader::parse_card_backs()
         if (!entry.is_regular_file())
             continue;
 
-        auto stem = entry.path().stem().string();
+        auto stem = utf8_of(entry.path().stem());
         bool const already_declared = std::ranges::any_of(
             deck_.card_backs, [&stem](card_back_design const& back) { return back.id == stem; }
         );
@@ -368,8 +369,9 @@ void deck_reader::discover_assets()
         for (auto const& directory : directories)
         {
             std::map<std::string, fs::path> files;
-            for (auto& asset :
-                 discover_directory(root.path / directory, root.kind, /*allow_variants=*/false))
+            for (auto& asset : discover_directory(
+                     root.path / path_from_utf8(directory), root.kind, /*allow_variants=*/false
+                 ))
                 files.emplace(std::move(asset.base), std::move(asset.path));
 
             if (!files.empty())
@@ -385,14 +387,14 @@ card_image deck_reader::image_from_relative_path(std::string_view relative_path)
     auto const slash = relative_path.find('/');
     std::string source_dir{relative_path.substr(0, slash)};
 
-    auto const root = classify_image_root(root_ / source_dir);
+    auto const root = classify_image_root(root_ / path_from_utf8(source_dir));
     if (root && root->kind != image_kind::surrogate)
-        return image_at(*root, root_ / relative_path);
+        return image_at(*root, root_ / path_from_utf8(relative_path));
 
     // A path under no recognizable root carries no kind of its own
     return {
         .source_dir = std::move(source_dir),
-        .path = root_ / relative_path,
+        .path = root_ / path_from_utf8(relative_path),
         .kind = image_kind::scalable
     };
 }

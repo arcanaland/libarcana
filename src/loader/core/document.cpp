@@ -4,8 +4,10 @@
 #include "document.hpp"
 
 #include "manifest.hpp"
+#include "toml_file.hpp"
 
 #include <deck_state.hpp>
+#include <utf8_path.hpp>
 
 #include <arcana/deck.hpp>
 
@@ -23,26 +25,24 @@ std::expected<std::shared_ptr<deck_document const>, error> load_deck_document(
 {
     std::filesystem::path const toml_path = deck_directory / deck_manifest_filename;
 
-    auto parsed = toml::parse_file(toml_path.string());
+    auto parsed = parse_toml_file(toml_path);
     if (!parsed)
     {
         return std::unexpected(
             error{
                 .code = error_code::parse_error,
-                .message = std::format(
-                    "failed to parse {}: {}", toml_path.string(), parsed.error().description()
-                )
+                .message = std::format("failed to parse {}: {}", utf8_of(toml_path), parsed.error())
             }
         );
     }
 
-    auto document = std::make_shared<deck_document>(std::move(parsed).table());
+    auto document = std::make_shared<deck_document>(*std::move(parsed));
     if (document->table["deck"].as_table() == nullptr)
     {
         return std::unexpected(
             error{
                 .code = error_code::parse_error,
-                .message = std::format("{} has no [deck] table", toml_path.string())
+                .message = std::format("{} has no [deck] table", utf8_of(toml_path))
             }
         );
     }

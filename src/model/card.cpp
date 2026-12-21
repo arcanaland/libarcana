@@ -42,7 +42,7 @@ std::string_view to_string(rank r) noexcept
 
 std::optional<suit> suit_from_string(std::string_view text) noexcept
 {
-    auto const* const it = std::ranges::find(suit_names, text);
+    auto const it = std::ranges::find(suit_names, text);
 
     if (it == suit_names.end())
         return std::nullopt;
@@ -52,7 +52,7 @@ std::optional<suit> suit_from_string(std::string_view text) noexcept
 
 std::optional<rank> rank_from_string(std::string_view text) noexcept
 {
-    auto const* const it = std::ranges::find(rank_names, text);
+    auto const it = std::ranges::find(rank_names, text);
 
     if (it == rank_names.end())
         return std::nullopt;

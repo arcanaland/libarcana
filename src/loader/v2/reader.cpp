@@ -10,6 +10,7 @@
 #include <standard_cards.hpp>
 #include <text.hpp>
 #include <toml_read.hpp>
+#include <utf8_path.hpp>
 
 #include <arcana/surrogate.hpp>
 
@@ -67,8 +68,7 @@ using vocabulary = std::array<std::pair<std::string_view, E>, N>;
 template <typename E, std::size_t N>
 E from_token(vocabulary<E, N> const& known, std::string_view token, E fallback)
 {
-    auto const* const found =
-        std::ranges::find(known, token, &std::pair<std::string_view, E>::first);
+    auto const found = std::ranges::find(known, token, &std::pair<std::string_view, E>::first);
 
     return found == known.end() ? fallback : found->second;
 }
@@ -245,9 +245,9 @@ oars_rating read_oars(toml::table const& system)
 
     for (auto& descriptor : read_descriptors(system))
     {
-        auto const* const info =
+        auto const info =
             std::ranges::find(oars_attributes, descriptor.key, &oars_attribute_info::key);
-        auto const* const level = std::ranges::find(
+        auto const level = std::ranges::find(
             levels, descriptor.value, &std::pair<std::string_view, oars_level>::first
         );
 
@@ -590,7 +590,7 @@ void reader::discover_minors(image_root const& root, root_index& index)
         if (!entry.is_directory(ec))
             continue;
 
-        auto const suit_dir = entry.path().filename().string();
+        auto const suit_dir = utf8_of(entry.path().filename());
         if (!is_suit_directory(suit_dir))
             continue;
 
@@ -773,7 +773,9 @@ void reader::attach_images(card& c) const
 
     auto const declare = [&](std::string const& variant_key, std::string const& relative)
     {
-        card_image image{.source_dir = {}, .path = root_ / relative, .kind = image_kind::scalable};
+        card_image image{
+            .source_dir = {}, .path = root_ / path_from_utf8(relative), .kind = image_kind::scalable
+        };
         if (!variant_key.empty())
             image.variant_key = variant_key;
 
@@ -959,12 +961,12 @@ void reader::read_card_backs()
         if (declaration.image)
         {
             design.image_ref = *declaration.image;
-            design.image = root_ / *declaration.image;
+            design.image = root_ / path_from_utf8(*declaration.image);
         }
         else if (auto const discovered = found.find(key); discovered != found.end())
         {
             design.image = discovered->second;
-            design.image_ref = fs::relative(discovered->second, root_).generic_string();
+            design.image_ref = generic_utf8_of(fs::relative(discovered->second, root_));
         }
 
         if (auto const surrogate = surrogates.find(key); surrogate != surrogates.end())

@@ -5,6 +5,7 @@
 
 #include <asset_grammar.hpp>
 #include <probe.hpp>
+#include <utf8_path.hpp>
 
 #include <arcana/card.hpp>
 
@@ -37,7 +38,7 @@ void check_ansi_outside_image_root(check_context const& ctx)
         if (!contains_ansi_escapes(file.absolute))
             continue;
 
-        auto const shown = file.relative.generic_string();
+        auto const shown = generic_utf8_of(file.relative);
         ctx.report({
             .message =
                 std::format("'{}' has ANSI escape codes but is under no ansi<lines>/ root", shown),

@@ -4,6 +4,7 @@
 #include "discovery.hpp"
 
 #include <asset_grammar.hpp>
+#include <utf8_path.hpp>
 
 #include <algorithm>
 #include <format>
@@ -24,7 +25,7 @@ namespace fs = std::filesystem;
 
 std::optional<image_root> classify_image_root(fs::path const& path)
 {
-    auto const name = path.filename().string();
+    auto const name = utf8_of(path.filename());
 
     auto const parsed = data::parse_image_root(name);
     if (!parsed)
@@ -101,7 +102,7 @@ std::vector<discovered_asset> discover_directory(
         if (!entry.is_regular_file(ec))
             continue;
 
-        auto const filename = entry.path().filename().string();
+        auto const filename = utf8_of(entry.path().filename());
         auto const parts = data::asset_filename::from_filename(filename);
         if (parts.base.empty())
             continue;
@@ -150,7 +151,7 @@ void collect_card_ids(image_root const& root, std::unordered_set<std::string>& i
         if (!entry.is_directory(ec))
             continue;
 
-        auto const suit_key = entry.path().filename().string();
+        auto const suit_key = utf8_of(entry.path().filename());
         if (!is_suit_directory(suit_key))
             continue;
 

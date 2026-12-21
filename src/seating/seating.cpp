@@ -58,7 +58,7 @@ seat seat_card(
     if (source_pattern == deck_pattern)
         return {.at = written_at, .outcome = seating_outcome::agree};
 
-    auto const* const pair = std::ranges::find_if(
+    auto const pair = std::ranges::find_if(
         known_pairs,
         [&](reseating const& known)
         {

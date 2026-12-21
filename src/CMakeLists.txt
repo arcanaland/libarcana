@@ -46,6 +46,7 @@ target_sources(
     PRIVATE
         version.cpp
         paths.cpp
+        paths_platform.hpp
         library.cpp
         validation.cpp
 )
@@ -68,6 +69,7 @@ arcana_link_internal(
         arcana-card_groups
         arcana-seating
         arcana-discovery
+        arcana-text
         arcana-loader-core
         arcana-loader-v1
         arcana-loader-v2
