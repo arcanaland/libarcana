@@ -14,11 +14,11 @@ Release description
 ### Fixed
 -->
 
-## [Unreleased]
+## [0.6.0] - 2026-12-21
 
 ### Added
 
-- A Windows x64 wheel.
+- Support for Windows + an x64 wheel.
 - New function `is_custom_name`.
 - New class `card_reference`  (card id + optional variant suffix)
 - New functions `write_card_image` and `write_card_back_image`.
@@ -31,7 +31,7 @@ Release description
 
 ### Fixed
 
-- Fix crash when reading from paths with non-valid UTF-8 characters.
+- Fix crash when reading from paths with non-UTF-8 characters.
 - Card IDs now correctly refuse to parse reserved custom keys.
 - A canonical suit can now add extra ranks (e.g., `minor_arcana.cups.khan`).
 
