@@ -47,8 +47,8 @@ std::optional<std::filesystem::path> getenv_path(char const* name)
 
     if (value == nullptr || *value == '\0')
         return std::nullopt;
-    else
-        return std::filesystem::path(value);
+
+    return std::filesystem::path(value);
 #endif
 }
 
