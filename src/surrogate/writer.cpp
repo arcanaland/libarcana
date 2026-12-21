@@ -3,24 +3,21 @@
 
 #include "writer.hpp"
 
+#include <atomic_file.hpp>
+#include <utf8_path.hpp>
+
 #include <arcana/card.hpp>
 #include <arcana/surrogate.hpp>
 #include <arcana/version.hpp>
 
-#include <utf8_path.hpp>
-
-#include <atomic>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -39,16 +36,6 @@ std::unexpected<error> invalid(std::string message)
 {
     return std::unexpected(
         error{.code = error_code::invalid_argument, .message = std::move(message)}
-    );
-}
-
-std::unexpected<error> io_failure(fs::path const& path, std::string_view what)
-{
-    return std::unexpected(
-        error{
-            .code = error_code::io_error,
-            .message = std::format("{}: {}", generic_utf8_of(path), what)
-        }
     );
 }
 
@@ -134,30 +121,6 @@ std::expected<void, error> check_thumbhash(std::string_view thumbhash)
     return {};
 }
 
-// Unique within this process, beside the destination so rename stays on one filesystem
-fs::path temporary_beside(fs::path const& path)
-{
-    static std::atomic<unsigned> counter{0};
-    auto const stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-
-    return path.parent_path() /
-           std::format(".{}.{}-{}.tmp", utf8_of(path.filename()), stamp, counter.fetch_add(1));
-}
-
-std::expected<void, error> write_bytes(fs::path const& path, std::string_view bytes)
-{
-    std::ofstream file{path, std::ios::binary | std::ios::trunc};
-    if (!file)
-        return io_failure(path, "cannot be created");
-
-    file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    file.close();
-    if (!file)
-        return io_failure(path, "cannot be written");
-
-    return {};
-}
-
 }  // namespace
 
 std::expected<std::string, error> surrogate_file::to_toml() const
@@ -199,27 +162,7 @@ std::expected<void, error> write_surrogate_file(
     if (!text)
         return std::unexpected(text.error());
 
-    std::error_code ec;
-    if (auto const parent = path.parent_path(); !parent.empty())
-    {
-        fs::create_directories(parent, ec);
-        if (ec)
-            return io_failure(parent, ec.message());
-    }
-
-    auto const temporary = temporary_beside(path);
-    auto written = write_bytes(temporary, *text);
-    if (written)
-    {
-        fs::rename(temporary, path, ec);
-        if (!ec)
-            return {};
-
-        written = io_failure(path, ec.message());
-    }
-
-    fs::remove(temporary, ec);
-    return written;
+    return replace_file_contents(path, *text);
 }
 
 std::expected<fs::path, error> surrogate_path(

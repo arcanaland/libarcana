@@ -3,6 +3,8 @@
 
 #include "card_groups.hpp"
 
+#include <identifiers.hpp>
+
 #include <algorithm>
 #include <utility>
 
@@ -40,7 +42,7 @@ bool admits(builtin_family family, std::string_view member)
             return member == "pip" || member == "court";
         case builtin_family::suits:
         case builtin_family::ranks:
-            return is_custom_name(member);
+            return data::is_custom_name(member);
     }
 
     return false;

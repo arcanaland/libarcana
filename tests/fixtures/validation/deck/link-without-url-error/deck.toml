@@ -1,0 +1,10 @@
+# - the second `[deck].links` entry has no `url`
+[deck]
+schema_version = "2.0"
+name = "Invalid Tarot"
+version = "1.0"
+identifier = "invalid.oops/deck/invalid-tarot"
+links = [
+  { rel = "homepage", url = "https://oops.invalid/tarot" },
+  { rel = "source", title = "Where it was" },
+]

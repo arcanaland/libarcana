@@ -99,6 +99,24 @@ TEST_CASE("marseille's back declares itself reversible", "[loader][v2][declared]
     CHECK(back->declaration.reversible == true);
 }
 
+TEST_CASE("marseille's back resolves by height", "[loader][v2][reference-decks]")
+{
+    std::string const dir = REFERENCE_DECKS_DIR;
+    if (dir.empty())
+        SKIP("configured with ARCANA_FETCH_REFERENCE_DECKS=OFF");
+
+    auto const loaded = arcana::load_deck(std::filesystem::path{dir} / "marseille");
+    REQUIRE(loaded.has_value());
+
+    auto const back = loaded->default_card_back_design();
+    REQUIRE(back.has_value());
+
+    auto const best = back->best_raster_for_height(800);
+    REQUIRE(best.has_value());
+    CHECK(best->source_dir == "h1200");
+    CHECK(best->height == 1200);
+}
+
 TEST_CASE("marseille's [deck] keys are kept as declared", "[loader][v2][metadata][reference-decks]")
 {
     std::string const dir = REFERENCE_DECKS_DIR;

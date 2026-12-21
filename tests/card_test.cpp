@@ -162,7 +162,8 @@ TEST_CASE("malformed canonical ids", "[card]")
     // Past the two-digit key range
     CHECK_FALSE(card_id::parse("major_arcana.100").has_value());
 
-    CHECK_FALSE(card_id::parse("minor_arcana.wands.jack").has_value());
+    CHECK_FALSE(card_id::parse("minor_arcana.wands.Jack").has_value());
+    CHECK_FALSE(card_id::parse("minor_arcana.wands.ace.ace").has_value());
 
     CHECK_FALSE(card_id::parse("nonsense").has_value());
     CHECK_FALSE(card_id::parse("").has_value());
@@ -176,6 +177,108 @@ TEST_CASE("malformed canonical ids", "[card]")
     CHECK_FALSE(card_id::parse("major_arcana.1").has_value());
     CHECK_FALSE(card_id::parse("minor_arcana.7stars.ace").has_value());
     CHECK_FALSE(card_id::parse("minor_arcana.stars.2nd").has_value());
+}
+
+TEST_CASE("a canonical suit holding a custom rank parses as a custom minor", "[card]")
+{
+    auto const princess = card_id::parse("minor_arcana.cups.princess");
+    REQUIRE(princess.has_value());
+    CHECK(princess->cls == card_class::custom_minor);
+    CHECK(princess->suit_key == "cups");
+    CHECK(princess->custom_id == "princess");
+    CHECK(princess->to_canonical() == "minor_arcana.cups.princess");
+    CHECK(suit_key(*princess) == "cups");
+    CHECK(rank_key(*princess) == "princess");
+
+    auto const one = card_id::parse("minor_arcana.wands.one");
+    REQUIRE(one.has_value());
+    CHECK(*one == card_id::custom_minor("wands", "one"));
+    CHECK(one->to_canonical() == "minor_arcana.wands.one");
+
+    // Both canonical is always the standard minor, never a custom one
+    CHECK(card_id::parse("minor_arcana.cups.ace")->cls == card_class::standard_minor);
+}
+
+TEST_CASE("reserved canonical keys are not custom names in a card id", "[card]")
+{
+    CHECK_FALSE(card_id::parse("major_arcana.wands").has_value());
+    CHECK_FALSE(card_id::parse("major_arcana.minor_arcana").has_value());
+    CHECK_FALSE(card_id::parse("minor_arcana.ace.ace").has_value());
+    CHECK_FALSE(card_id::parse("minor_arcana.stars.wands").has_value());
+    CHECK_FALSE(card_id::parse("minor_arcana.cups.wands").has_value());
+    CHECK_FALSE(card_id::parse("minor_arcana.major_arcana.ace").has_value());
+
+    // A canonical rank is legal in any suit
+    auto const stars_ace = card_id::parse("minor_arcana.stars.ace");
+    REQUIRE(stars_ace.has_value());
+    CHECK(*stars_ace == card_id::custom_minor("stars", "ace"));
+}
+
+TEST_CASE("name_template is a legal major key but not a suit or rank key", "[card]")
+{
+    auto const major = card_id::parse("major_arcana.name_template");
+    REQUIRE(major.has_value());
+    CHECK(*major == card_id::custom_major("name_template"));
+
+    CHECK_FALSE(card_id::parse("minor_arcana.name_template.ace").has_value());
+    CHECK_FALSE(card_id::parse("minor_arcana.stars.name_template").has_value());
+    CHECK_FALSE(card_id::parse("minor_arcana.cups.name_template").has_value());
+}
+
+TEST_CASE("custom names exclude the reserved canonical keys", "[card]")
+{
+    for (auto const reserved :
+         {"major_arcana", "minor_arcana", "wands", "cups", "swords", "pentacles", "ace", "ten",
+          "page", "knight", "queen", "king"})
+    {
+        INFO(reserved);
+        CHECK_FALSE(is_custom_name(reserved));
+        CHECK(is_valid_identifier(reserved));
+    }
+
+    // Positional, so not this function's business
+    CHECK(is_custom_name("name_template"));
+    CHECK(is_custom_name("princess"));
+}
+
+TEST_CASE("a bare card id is a card reference to the default variant", "[card]")
+{
+    auto const bare = card_reference::parse("major_arcana.06");
+    REQUIRE(bare.has_value());
+    CHECK(bare->card == card_id::standard_major(6));
+    CHECK_FALSE(bare->variant_key.has_value());
+    CHECK(bare->to_canonical() == "major_arcana.06");
+
+    auto const princess = card_reference::parse("minor_arcana.cups.princess");
+    REQUIRE(princess.has_value());
+    CHECK(princess->card == card_id::custom_minor("cups", "princess"));
+}
+
+TEST_CASE("a card reference carries its variant key", "[card]")
+{
+    auto const lovers = card_reference::parse("major_arcana.06:two_women");
+    REQUIRE(lovers.has_value());
+    CHECK(lovers->card == card_id::standard_major(6));
+    CHECK(lovers->variant_key == "two_women");
+    CHECK(lovers->to_canonical() == "major_arcana.06:two_women");
+
+    CHECK(
+        *card_reference::parse("minor_arcana.stars.ace:gilded") ==
+        card_reference{.card = card_id::custom_minor("stars", "ace"), .variant_key = "gilded"}
+    );
+}
+
+TEST_CASE("malformed card references", "[card]")
+{
+    for (auto const text :
+         {"major_arcana.06:cups", "major_arcana.06:two:women", "major_arcana.06:", ":two_women",
+          ":", "", "major_arcana.06:Two", "major_arcana.06:2nd", "minor_arcana.stars.wands:x"})
+    {
+        INFO(text);
+        auto const parsed = card_reference::parse(text);
+        REQUIRE_FALSE(parsed.has_value());
+        CHECK(parsed.error().code == error_code::parse_error);
+    }
 }
 
 TEST_CASE("custom names reject a leading digit that identifiers allow", "[card]")
@@ -243,6 +346,16 @@ TEST_CASE("best_raster_for_height picks the smallest that meets the target", "[c
 
     CHECK(c.best_raster_for_height(2400)->height == 2400);
     CHECK(c.best_raster_for_height(10)->height == 750);
+}
+
+TEST_CASE("an image of no size is the last resort", "[card]")
+{
+    auto sizeless = raster(750);
+    sizeless.height.reset();
+    sizeless.source_dir.clear();
+
+    CHECK(card_with({sizeless, raster(750)}).best_raster_for_height(2000)->height == 750);
+    CHECK(card_with({sizeless}).best_raster_for_height(2000)->source_dir.empty());
 }
 
 TEST_CASE("best_raster_for_height falls back to the largest available", "[card]")

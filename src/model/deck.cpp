@@ -4,6 +4,7 @@
 #include <arcana/deck.hpp>
 
 #include <deck_state.hpp>
+#include <image_selection.hpp>
 #include <text.hpp>
 
 #include <algorithm>
@@ -54,6 +55,21 @@ std::string_view effective_metadata_language(deck_metadata const& metadata) noex
         return *metadata.default_language;
 
     return "en";
+}
+
+std::optional<card_image> card_back_design::best_raster_for_height(int target_height) const
+{
+    return detail::best_raster_for_height(images, target_height);
+}
+
+std::optional<card_image> card_back_design::best_ansi_for_lines(int target_lines) const
+{
+    return detail::best_ansi_for_lines(images, target_lines);
+}
+
+std::optional<card_image> card_back_design::scalable_image() const
+{
+    return detail::scalable_image(images);
 }
 
 relation_recognition recognition(deck_rel rel) noexcept
@@ -152,15 +168,10 @@ std::vector<card> detail::deck_state::cards_in_suit(std::string_view key) const
 {
     std::vector<card> result;
 
-    auto const canonical = suit_from_string(key);
+    // suit_key() covers a custom rank in a canonical suit too
     for (auto const& c : cards)
-    {
-        bool const match =
-            canonical ? c.id.cls == card_class::standard_minor && c.id.standard_suit == *canonical
-                      : c.id.cls == card_class::custom_minor && c.id.suit_key == key;
-        if (match)
+        if (!c.id.is_major() && suit_key(c.id) == key)
             result.push_back(c);
-    }
 
     return result;
 }

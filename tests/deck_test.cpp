@@ -85,7 +85,7 @@ TEST_CASE("parse and find_card", "[deck]")
     REQUIRE(result.has_value());
     auto const& d = *result;
 
-    auto const malformed = card_id::parse("minor_arcana.wands.jack");
+    auto const malformed = card_id::parse("minor_arcana.wands.Jack");
     REQUIRE_FALSE(malformed.has_value());
     CHECK(malformed.error().code == error_code::parse_error);
 
@@ -365,6 +365,12 @@ TEST_CASE("undeclared card backs ones are discovered", "[deck]")
     CHECK_FALSE(alternative->declared);
     CHECK(alternative->image_ref.empty());
     CHECK(std::filesystem::exists(alternative->image));
+
+    // A 1.x back is the one file, of no size
+    REQUIRE(classic->images.size() == 1);
+    CHECK(classic->images.front().path == classic->image);
+    CHECK(classic->images.front().kind == image_kind::raster);
+    CHECK(classic->best_raster_for_height(1200)->path == classic->image);
 
     auto const chosen = d.default_card_back_design();
     REQUIRE(chosen.has_value());

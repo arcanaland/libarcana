@@ -264,6 +264,18 @@ struct card_back_design
     card_back_declaration declaration;
 
     std::optional<surrogate_file> surrogate;
+
+    // Every artwork of the design across the image roots
+    std::vector<card_image> images;
+
+    // Return the best raster image for a height
+    [[nodiscard]] std::optional<card_image> best_raster_for_height(int target_height) const;
+
+    // Return the best ansi for a height
+    [[nodiscard]] std::optional<card_image> best_ansi_for_lines(int target_lines) const;
+
+    // Return the SVG
+    [[nodiscard]] std::optional<card_image> scalable_image() const;
 };
 
 struct excluded_cards

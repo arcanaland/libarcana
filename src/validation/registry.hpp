@@ -119,7 +119,7 @@ inline constexpr std::array checks{
     check_entry{.code = "missing-license-file", .run = pending},
     check_entry{.code = "missing-license-text", .run = pending},
     check_entry{.code = "missing-packager", .run = pending},
-    check_entry{.code = "missing-required-field", .run = pending},
+    check_entry{.code = "missing-required-field", .run = check_missing_required_field},
     check_entry{.code = "missing-variant-image", .run = check_missing_variant_image},
     check_entry{.code = "no-rights-statement", .run = pending},
     check_entry{.code = "non-canonical-card-reference", .run = check_non_canonical_card_reference},
@@ -190,7 +190,7 @@ inline constexpr std::array checks{
     return count;
 }
 
-static_assert(pending_checks() == 70, "work landed without the checks it required");
+static_assert(pending_checks() == 69, "work landed without the checks it required");
 
 static_assert(deferred_checks() == 6, "six punted checks");
 

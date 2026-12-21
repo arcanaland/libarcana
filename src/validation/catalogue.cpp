@@ -881,7 +881,8 @@ constexpr std::array catalogue{
         .in_rules_table = true,
         .explanation =
             "A key whose Required column reads Yes is absent: schema_version, name and version in "
-            "the deck table, rel and url on each links entry, or name on each edition.",
+            "the deck table, rel and url on each links entry, or rel and target on each related "
+            "entry.",
         .applies_to = {.min = 2, .max = 2},
         .experimental = false,
     },

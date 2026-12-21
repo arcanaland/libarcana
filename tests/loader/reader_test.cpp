@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -1077,6 +1078,40 @@ ranks = ["king", "ace"]
     }
 }
 
+TEST_CASE("a canonical suit holds a custom rank", "[loader][v2][ordering]")
+{
+    auto const result =
+        arcana::load_deck(std::filesystem::path{FIXTURES_DIR} / "loader" / "courts-and-cups");
+    REQUIRE(result.has_value());
+    auto const& deck = *result;
+
+    auto const& princess = card_at(deck, "minor_arcana.cups.princess");
+    CHECK(princess.id == arcana::card_id::custom_minor("cups", "princess"));
+    CHECK(princess.display_name == "Princess of Cups");
+
+    auto const image = princess.best_raster_for_height(1200);
+    REQUIRE(image.has_value());
+    CHECK(image->path.filename() == "princess.png");
+    CHECK(image->path.parent_path().filename() == "cups");
+
+    // The suit's ranks sequence seats it between ten and page
+    std::vector<std::string> cups;
+    for (auto const& c : deck.cards_in_suit("cups"))
+        cups.push_back(c.canonical_id());
+
+    REQUIRE(cups.size() == 15);
+    CHECK(cups[9] == "minor_arcana.cups.ten");
+    CHECK(cups[10] == "minor_arcana.cups.princess");
+    CHECK(cups[11] == "minor_arcana.cups.page");
+
+    // Where no sequence names it, it follows every rank that is named
+    auto const swords = deck.cards_in_suit("swords");
+    REQUIRE(swords.size() == 15);
+    CHECK(swords.back().canonical_id() == "minor_arcana.swords.herald");
+
+    CHECK(deck.cards().size() == canonical_card_count + 2);
+}
+
 TEST_CASE("a standard major's position defaults to its number", "[loader][v2]")
 {
     auto const deck = load(make_deck(R"(
@@ -1153,6 +1188,79 @@ name = "Classic RWS Back"
         auto const deck = load(dir);
 
         CHECK(deck.card_backs().empty());
+    }
+}
+
+TEST_CASE("a card back's artwork is looked up by size", "[loader][v2][backs]")
+{
+    auto const result =
+        arcana::load_deck(std::filesystem::path{FIXTURES_DIR} / "loader" / "back-sizes-deck");
+    REQUIRE(result.has_value());
+
+    auto const design = [&](std::string_view id)
+    {
+        auto const found =
+            std::ranges::find(result->card_backs(), id, &arcana::card_back_design::id);
+        REQUIRE(found != result->card_backs().end());
+        return *found;
+    };
+
+    SECTION("every root's file, by root name")
+    {
+        auto const classic = design("classic");
+
+        std::vector<std::string> roots;
+        for (auto const& image : classic.images)
+        {
+            CHECK_FALSE(image.variant_key.has_value());
+            roots.push_back(image.source_dir);
+        }
+
+        CHECK(roots == std::vector<std::string>{"ansi16", "ansi32", "h1200", "h750"});
+
+        // The single path keeps its meaning
+        CHECK(classic.image.parent_path().parent_path().filename() == "h1200");
+    }
+
+    SECTION("the same preferences a card has")
+    {
+        auto const classic = design("classic");
+
+        CHECK(classic.best_raster_for_height(800)->source_dir == "h1200");
+        CHECK(classic.best_raster_for_height(500)->source_dir == "h750");
+        CHECK(classic.best_raster_for_height(5000)->height == 1200);
+
+        CHECK(classic.best_ansi_for_lines(20)->lines == 16);
+        CHECK(classic.best_ansi_for_lines(40)->lines == 32);
+        CHECK(classic.best_ansi_for_lines(8)->lines == 16);
+
+        CHECK_FALSE(classic.scalable_image().has_value());
+    }
+
+    SECTION("the top-level card_backs/ is a raster of no size")
+    {
+        auto const plain = design("plain");
+        REQUIRE(plain.images.size() == 1);
+        CHECK(plain.images.front().source_dir.empty());
+        CHECK(plain.images.front().kind == arcana::image_kind::raster);
+        CHECK_FALSE(plain.images.front().height.has_value());
+
+        auto const best = plain.best_raster_for_height(1200);
+        REQUIRE(best.has_value());
+        CHECK(best->path.filename() == "plain.png");
+        CHECK_FALSE(plain.best_ansi_for_lines(32).has_value());
+    }
+
+    SECTION("an explicit image path is the only artwork")
+    {
+        auto const declared = design("declared");
+        REQUIRE(declared.images.size() == 1);
+        CHECK(declared.images.front().kind == arcana::image_kind::scalable);
+
+        auto const scalable = declared.scalable_image();
+        REQUIRE(scalable.has_value());
+        CHECK(scalable->path == declared.image);
+        CHECK_FALSE(declared.best_raster_for_height(1200).has_value());
     }
 }
 

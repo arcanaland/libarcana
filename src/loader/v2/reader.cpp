@@ -5,6 +5,7 @@
 
 #include <deck_state.hpp>
 #include <discovery.hpp>
+#include <identifiers.hpp>
 #include <names.hpp>
 #include <ordering.hpp>
 #include <standard_cards.hpp>
@@ -445,7 +446,11 @@ class reader
     void build_cards();
     void mark_excluded_suits();
 
+    [[nodiscard]] std::map<std::string, std::vector<card_image>> top_level_backs() const;
     [[nodiscard]] std::map<std::string, fs::path> back_artwork() const;
+    [[nodiscard]] std::vector<card_image> back_images(
+        std::string const& key, std::map<std::string, std::vector<card_image>> const& top_level
+    ) const;
     [[nodiscard]] std::map<std::string, fs::path> back_surrogates() const;
     void read_card_backs();
 
@@ -612,7 +617,7 @@ void reader::discover_backs(image_root const& root, root_index& index)
 {
     for (auto& asset :
          discover_directory(root.path / "card_backs", root.kind, /*allow_variants=*/false))
-        if (is_custom_name(asset.base))
+        if (data::is_custom_name(asset.base))
             index.card_backs.emplace(asset.base, std::move(asset.path));
 }
 
@@ -864,16 +869,28 @@ void reader::mark_excluded_suits()
         );
 }
 
+// design key -> its files in the top-level card_backs/, scalable then raster
+std::map<std::string, std::vector<card_image>> reader::top_level_backs() const
+{
+    std::map<std::string, std::vector<card_image>> found;
+
+    for (auto const kind : {image_kind::scalable, image_kind::raster})
+        for (auto& asset : discover_directory(root_ / "card_backs", kind, /*allow_variants=*/false))
+            if (data::is_custom_name(asset.base))
+                found[asset.base].push_back(
+                    card_image{.source_dir = {}, .path = std::move(asset.path), .kind = kind}
+                );
+
+    return found;
+}
+
 // design key -> its best-ranked artwork
 std::map<std::string, fs::path> reader::back_artwork() const
 {
     std::map<std::string, fs::path> found;
 
-    // top-level card_backs/
-    for (auto const kind : {image_kind::scalable, image_kind::raster})
-        for (auto& asset : discover_directory(root_ / "card_backs", kind, /*allow_variants=*/false))
-            if (is_custom_name(asset.base))
-                found.insert_or_assign(asset.base, std::move(asset.path));
+    for (auto const& [key, images] : top_level_backs())
+        found.insert_or_assign(key, images.back().path);
 
     auto const preference = [](image_root const& root)
     {
@@ -922,10 +939,37 @@ std::map<std::string, fs::path> reader::back_surrogates() const
     return found;
 }
 
+// Every root's file for a design, by root name, then the top-level one
+std::vector<card_image> reader::back_images(
+    std::string const& key, std::map<std::string, std::vector<card_image>> const& top_level
+) const
+{
+    std::vector<card_image> images;
+
+    for (auto const& index : roots_)
+    {
+        auto const found = index.card_backs.find(key);
+        if (found == index.card_backs.end())
+            continue;
+
+        auto image = image_at(index.root, found->second);
+        if (image.kind == image_kind::surrogate)
+            image.surrogate = surrogate_at(found->second);
+
+        images.push_back(std::move(image));
+    }
+
+    if (auto const found = top_level.find(key); found != top_level.end())
+        std::ranges::copy(found->second, std::back_inserter(images));
+
+    return images;
+}
+
 void reader::read_card_backs()
 {
     auto const found = back_artwork();
     auto const surrogates = back_surrogates();
+    auto const top_level = top_level_backs();
 
     auto const designs = table()["card_backs"]["designs"];
 
@@ -962,11 +1006,20 @@ void reader::read_card_backs()
         {
             design.image_ref = *declaration.image;
             design.image = root_ / path_from_utf8(*declaration.image);
+
+            // An explicit path overrides discovery in every kind and size
+            if (auto image = sizeless_image(design.image))
+                design.images.push_back(*std::move(image));
         }
-        else if (auto const discovered = found.find(key); discovered != found.end())
+        else
         {
-            design.image = discovered->second;
-            design.image_ref = generic_utf8_of(fs::relative(discovered->second, root_));
+            if (auto const discovered = found.find(key); discovered != found.end())
+            {
+                design.image = discovered->second;
+                design.image_ref = generic_utf8_of(fs::relative(discovered->second, root_));
+            }
+
+            design.images = back_images(key, top_level);
         }
 
         if (auto const surrogate = surrogates.find(key); surrogate != surrogates.end())

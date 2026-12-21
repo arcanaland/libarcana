@@ -19,7 +19,7 @@ namespace arcana_test
 
 // Every fixture deck the corpus has. A directory missing from this list is
 // invisible to the coverage test, so we must list all our stuff here
-constexpr std::array<std::string_view, 29> validation_fixtures{
+constexpr std::array<std::string_view, 33> validation_fixtures{
     "validation/ansi/ansi-outside-root-error",
     "validation/backs/backs-valid",
     "validation/backs/default-by-collation-error",
@@ -34,6 +34,9 @@ constexpr std::array<std::string_view, 29> validation_fixtures{
     "validation/cards/suit-rank-table-error",
     "validation/cards/v1-exclusion-image-error",
     "validation/cards/v1-positions-error",
+    "validation/deck/link-without-url-error",
+    "validation/deck/missing-name-version-error",
+    "validation/deck/relation-without-target-error",
     "validation/ids/card-references-error",
     "validation/ids/cards-key-path-error",
     "validation/ids/conflicting-relation-error",
@@ -44,6 +47,7 @@ constexpr std::array<std::string_view, 29> validation_fixtures{
     "validation/ids/identifiers-valid",
     "validation/ids/no-identifier-error",
     "validation/ids/pattern-target-error",
+    "validation/ids/reserved-rank-file-error",
     "validation/images/images-valid",
     "validation/images/not-baseline-error",
     "validation/images/outside-roots-error",

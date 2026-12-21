@@ -1,0 +1,4 @@
+# - `[deck]` declares neither `name` nor `version`
+[deck]
+schema_version = "2.0"
+identifier = "invalid.oops/deck/invalid-tarot"

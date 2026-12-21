@@ -7,4 +7,4 @@ arcana_add_internal_library(
     SOURCES card_groups.cpp
 )
 
-arcana_link_internal(arcana-card_groups PUBLIC arcana-model)
+arcana_link_internal(arcana-card_groups PUBLIC arcana-model PRIVATE arcana-identifiers)
