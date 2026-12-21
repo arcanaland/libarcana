@@ -12,8 +12,7 @@
 namespace arcana::detail
 {
 
-// Reads and parses a TOML file. toml::parse_file takes a narrow path, which
-// Windows reads in the ANSI code page.
+// Reads and parses a TOML file.
 //
 // @returns the table, or a description of why it could not be read or parsed
 [[nodiscard]] std::expected<toml::table, std::string> parse_toml_file(

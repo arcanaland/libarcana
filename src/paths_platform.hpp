@@ -8,7 +8,7 @@
 namespace arcana::detail
 {
 
-// Whose conventions place the per-user deck library
+// conventions for paths across linux/mac/windows
 enum class path_convention
 {
     xdg,

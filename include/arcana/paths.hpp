@@ -19,8 +19,7 @@ std::filesystem::path xdg_config_home(
     std::optional<std::filesystem::path> const& root_override = std::nullopt
 );
 
-// The deck spec's per-user deck library for the platform. An override stands
-// in for the home directory.
+// The per-user deck library for the platform.
 std::filesystem::path deck_library_path(
     std::optional<std::filesystem::path> const& root_override = std::nullopt
 );

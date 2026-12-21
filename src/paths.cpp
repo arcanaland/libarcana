@@ -6,6 +6,7 @@
 #include <arcana/paths.hpp>
 
 #include <cstdlib>
+#include <utility>
 
 #ifdef _WIN32
 #include <cstring>
@@ -30,7 +31,6 @@ constexpr auto native_convention = detail::path_convention::xdg;
 std::optional<std::filesystem::path> getenv_path(char const* name)
 {
 #ifdef _WIN32
-    // Wide, or a value outside the ANSI code page is mangled
     std::wstring const wide(name, name + std::strlen(name));
     wchar_t* value = nullptr;
     std::size_t size = 0;
@@ -40,12 +40,15 @@ std::optional<std::filesystem::path> getenv_path(char const* name)
     std::unique_ptr<wchar_t, decltype(&std::free)> const owned{value, &std::free};
     if (*value == L'\0')
         return std::nullopt;
+
     return std::filesystem::path(value);
 #else
     char const* value = std::getenv(name);  // NOLINT(concurrency-mt-unsafe)
+
     if (value == nullptr || *value == '\0')
         return std::nullopt;
-    return std::filesystem::path(value);
+    else
+        return std::filesystem::path(value);
 #endif
 }
 
@@ -72,10 +75,10 @@ std::filesystem::path deck_library_below_home(path_convention convention)
         case path_convention::windows:
             return std::filesystem::path{"AppData"} / "Local" / tail;
         case path_convention::xdg:
-            break;
+            return std::filesystem::path{".local"} / "share" / tail;
     }
 
-    return std::filesystem::path{".local"} / "share" / tail;
+    std::unreachable();
 }
 
 }  // namespace detail

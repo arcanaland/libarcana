@@ -7,8 +7,6 @@
 #include <string>
 #include <string_view>
 
-// Paths cross to and from narrow strings as UTF-8 on every platform. The
-// narrow members of std::filesystem::path use the ANSI code page on Windows.
 namespace arcana
 {
 
@@ -18,7 +16,7 @@ namespace arcana
     return {bytes.begin(), bytes.end()};
 }
 
-// As utf8_of, with `/` as the separator
+// Like utf8_of but with / as separator
 [[nodiscard]] inline std::string generic_utf8_of(std::filesystem::path const& path)
 {
     auto const bytes = path.generic_u8string();
