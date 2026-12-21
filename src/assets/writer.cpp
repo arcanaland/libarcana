@@ -110,6 +110,7 @@ std::expected<fs::path, error> write_card_image(
 }
 
 std::expected<fs::path, error> write_card_back_image(
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     fs::path const& deck_root, std::string_view image_root, std::string_view design_key,
     fs::path const& source
 )
