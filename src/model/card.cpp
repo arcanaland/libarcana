@@ -3,6 +3,8 @@
 
 #include <arcana/card.hpp>
 
+#include "image_selection.hpp"
+
 #include <identifiers.hpp>
 #include <text.hpp>
 
@@ -200,7 +202,7 @@ bool is_valid_identifier(std::string_view text) noexcept
 
 bool is_custom_name(std::string_view text) noexcept
 {
-    return data::is_custom_name(text);
+    return data::is_custom_name(text) && !data::is_reserved_canonical_key(text);
 }
 
 std::expected<card_id, error> card_id::parse(std::string_view canonical_id)
@@ -238,22 +240,64 @@ std::expected<card_id, error> card_id::parse(std::string_view canonical_id)
 
     if (parts.size() == 3 && parts[0] == "minor_arcana")
     {
-        if (auto const parsed_suit = suit_from_string(parts[1]))
-        {
-            auto const parsed_rank = rank_from_string(parts[2]);
-            if (!parsed_rank)
-                return parse_error_for("invalid minor arcana canonical id");
+        auto const parsed_suit = suit_from_string(parts[1]);
+        auto const parsed_rank = rank_from_string(parts[2]);
 
+        if (parsed_suit && parsed_rank)
             return card_id::standard_minor(*parsed_suit, *parsed_rank);
-        }
 
-        if (!is_custom_name(parts[1]) || !is_custom_name(parts[2]))
-            return parse_error_for("invalid minor arcana canonical id");
+        // A name file keys `name_template` beside suit and rank keys
+        auto const is_custom_key = [](std::string_view key)
+        { return is_custom_name(key) && key != "name_template"; };
+
+        if (!parsed_suit && !is_custom_key(parts[1]))
+            return parse_error_for("invalid minor arcana suit key");
+
+        if (!parsed_rank && !is_custom_key(parts[2]))
+            return parse_error_for("invalid minor arcana rank key");
 
         return card_id::custom_minor(std::string(parts[1]), std::string(parts[2]));
     }
 
     return parse_error_for("not a canonical card id");
+}
+
+std::expected<card_reference, error> card_reference::parse(std::string_view text)
+{
+    auto const split = cut(text, ':');
+    if (!split)
+    {
+        auto id = card_id::parse(text);
+        if (!id)
+            return std::unexpected(std::move(id).error());
+
+        return card_reference{.card = *std::move(id), .variant_key = std::nullopt};
+    }
+
+    auto id = card_id::parse(split->first);
+    if (!id)
+        return std::unexpected(std::move(id).error());
+
+    if (!is_custom_name(split->second))
+    {
+        return std::unexpected(
+            error{
+                .code = error_code::parse_error,
+                .message = std::format("invalid variant key: '{}'", text)
+            }
+        );
+    }
+
+    return card_reference{.card = *std::move(id), .variant_key = std::string{split->second}};
+}
+
+std::string card_reference::to_canonical() const
+{
+    auto canonical = card.to_canonical();
+    if (variant_key)
+        canonical += std::format(":{}", *variant_key);
+
+    return canonical;
 }
 
 namespace
@@ -287,16 +331,6 @@ std::vector<card_image> default_images(card const& c)
     return images_with_key(c.images, std::nullopt);
 }
 
-std::optional<card_image> scalable_of(std::vector<card_image> const& images)
-{
-    auto const found = std::ranges::find(images, image_kind::scalable, &card_image::kind);
-
-    if (found == images.end())
-        return std::nullopt;
-
-    return *found;
-}
-
 std::optional<surrogate_file> surrogate_of(std::vector<card_image> const& images)
 {
     auto const found = std::ranges::find(images, image_kind::surrogate, &card_image::kind);
@@ -305,37 +339,6 @@ std::optional<surrogate_file> surrogate_of(std::vector<card_image> const& images
         return std::nullopt;
 
     return found->surrogate;
-}
-
-std::optional<card_image> best_of_kind(
-    std::vector<card_image> const& images, image_kind kind, int target
-)
-{
-    auto const size_field = (kind == image_kind::ansi) ? &card_image::lines : &card_image::height;
-
-    // Raster prefers the smallest at or above the target
-    // ANSI prefers the largest at or below the target
-    bool const prefer_at_least = (kind != image_kind::ansi);
-
-    auto candidates =
-        images | std::views::filter([kind, size_field](card_image const& image)
-                                    { return image.kind == kind && (image.*size_field); });
-
-    // Right side of the target first, then closest.
-    // break ties toward the preferred side
-    auto const rank_of = [target, size_field, prefer_at_least](card_image const& image)
-    {
-        int const size = *(image.*size_field);
-        bool const wrong_side = prefer_at_least ? (size < target) : (size > target);
-        return std::tuple{wrong_side, std::abs(size - target), prefer_at_least ? size : -size};
-    };
-
-    auto const best = std::ranges::min_element(candidates, {}, rank_of);
-
-    if (best == std::ranges::end(candidates))
-        return std::nullopt;
-
-    return *best;
 }
 
 }  // namespace
@@ -366,12 +369,12 @@ std::vector<card_image> card::images_for_variant(std::string_view variant_key) c
 
 std::optional<card_image> card::scalable_image() const
 {
-    return scalable_of(default_images(*this));
+    return detail::scalable_image(default_images(*this));
 }
 
 std::optional<card_image> card::scalable_image(std::string_view variant_key) const
 {
-    return scalable_of(images_for_variant(variant_key));
+    return detail::scalable_image(images_for_variant(variant_key));
 }
 
 std::optional<surrogate_file> card::surrogate() const
@@ -386,26 +389,26 @@ std::optional<surrogate_file> card::surrogate(std::string_view variant_key) cons
 
 std::optional<card_image> card::best_raster_for_height(int target_height) const
 {
-    return best_of_kind(default_images(*this), image_kind::raster, target_height);
+    return detail::best_raster_for_height(default_images(*this), target_height);
 }
 
 std::optional<card_image> card::best_raster_for_height(
     int target_height, std::string_view variant_key
 ) const
 {
-    return best_of_kind(images_for_variant(variant_key), image_kind::raster, target_height);
+    return detail::best_raster_for_height(images_for_variant(variant_key), target_height);
 }
 
 std::optional<card_image> card::best_ansi_for_lines(int target_lines) const
 {
-    return best_of_kind(default_images(*this), image_kind::ansi, target_lines);
+    return detail::best_ansi_for_lines(default_images(*this), target_lines);
 }
 
 std::optional<card_image> card::best_ansi_for_lines(
     int target_lines, std::string_view variant_key
 ) const
 {
-    return best_of_kind(images_for_variant(variant_key), image_kind::ansi, target_lines);
+    return detail::best_ansi_for_lines(images_for_variant(variant_key), target_lines);
 }
 
 namespace

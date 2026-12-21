@@ -292,7 +292,7 @@ constexpr std::array<std::string_view, 6> deferred{
 };
 
 // This should be zero when we're done
-constexpr std::array<std::string_view, 70> not_yet_covered{
+constexpr std::array<std::string_view, 69> not_yet_covered{
     "artwork-rating-exceeds-deck",
     "backslash-in-path",
     "bad-card-size-mm",
@@ -331,7 +331,6 @@ constexpr std::array<std::string_view, 70> not_yet_covered{
     "missing-license-file",
     "missing-license-text",
     "missing-packager",
-    "missing-required-field",
     "no-rights-statement",
     "non-canonical-language-tag",
     "non-utf8-name-file",

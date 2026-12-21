@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Adam Fidel
 // SPDX-License-Identifier: MIT
 
+#include <arcana/assets.hpp>
 #include <arcana/card.hpp>
 #include <arcana/deck.hpp>
 #include <arcana/error.hpp>
@@ -234,6 +235,7 @@ NB_MODULE(_core, m)  // NOLINT
     m.def("suit_from_string", &suit_from_string, nb::arg("text"));
     m.def("rank_from_string", &rank_from_string, nb::arg("text"));
     m.def("is_valid_identifier", &is_valid_identifier, nb::arg("text"));
+    m.def("is_custom_name", &is_custom_name, nb::arg("text"));
 
     // --- Shape: aggregate of strings and optionals ----------------------------
 
@@ -271,6 +273,21 @@ NB_MODULE(_core, m)  // NOLINT
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
         .def(
             "__repr__", [](card_id const& self) { return "<card_id " + self.to_canonical() + ">"; }
+        );
+
+    nb::class_<card_reference>(m, "card_reference")
+        .def(nb::init<>())
+        .def_rw("card", &card_reference::card)
+        .def_rw("variant_key", &card_reference::variant_key)
+        .def("to_canonical", &card_reference::to_canonical)
+        .def_static(
+            "parse", [](std::string_view text) { return unwrap(card_reference::parse(text)); },
+            nb::arg("text")
+        )
+        .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
+        .def(
+            "__repr__", [](card_reference const& self)
+            { return "<card_reference " + self.to_canonical() + ">"; }
         );
 
     nb::class_<rgb8>(m, "rgb8")
@@ -363,6 +380,22 @@ NB_MODULE(_core, m)  // NOLINT
            surrogate_file const& surrogate)
         { return unwrap(write_card_back_surrogate(deck_root, design_key, surrogate)); },
         nb::arg("deck_root"), nb::arg("design_key"), nb::arg("surrogate")
+    );
+
+    m.def(
+        "write_card_image",
+        [](std::filesystem::path const& deck_root, std::string_view image_root,
+           card_reference const& ref, std::filesystem::path const& source)
+        { return unwrap(write_card_image(deck_root, image_root, ref, source)); },
+        nb::arg("deck_root"), nb::arg("image_root"), nb::arg("ref"), nb::arg("source")
+    );
+
+    m.def(
+        "write_card_back_image",
+        [](std::filesystem::path const& deck_root, std::string_view image_root,
+           std::string_view design_key, std::filesystem::path const& source)
+        { return unwrap(write_card_back_image(deck_root, image_root, design_key, source)); },
+        nb::arg("deck_root"), nb::arg("image_root"), nb::arg("design_key"), nb::arg("source")
     );
 
     // Shape: std::filesystem::path
@@ -596,7 +629,14 @@ NB_MODULE(_core, m)  // NOLINT
         .def_rw("origin", &card_back_design::origin)
         .def_rw("declared", &card_back_design::declared)
         .def_rw("declaration", &card_back_design::declaration)
-        .def_rw("surrogate", &card_back_design::surrogate);
+        .def_rw("surrogate", &card_back_design::surrogate)
+        .def_rw("images", &card_back_design::images)
+        .def(
+            "best_raster_for_height", &card_back_design::best_raster_for_height,
+            nb::arg("target_height")
+        )
+        .def("best_ansi_for_lines", &card_back_design::best_ansi_for_lines, nb::arg("target_lines"))
+        .def("scalable_image", &card_back_design::scalable_image);
 
     nb::class_<card_size>(m, "card_size")
         .def(nb::init<>())

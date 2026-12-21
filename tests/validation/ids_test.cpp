@@ -8,14 +8,19 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <algorithm>
+#include <filesystem>
 #include <optional>
 #include <ranges>
 #include <string>
 #include <string_view>
 #include <vector>
 
+using arcana::card_id;
 using arcana::diagnostic;
+using arcana::load_deck;
 using arcana::severity;
+using arcana::validate;
 using arcana_test::codes_of;
 using arcana_test::validate_fixture;
 
@@ -182,6 +187,25 @@ TEST_CASE("coined names outside the grammar and reserved ones are reported", "[v
         CHECK(one.message.find("'ace'") == std::string::npos);
         CHECK(one.message.find("'stars'") == std::string::npos);
     }
+}
+
+TEST_CASE("a reserved name the loader skips is still reported", "[validation][ids]")
+{
+    auto const root =
+        std::filesystem::path{FIXTURES_DIR} / "validation/ids/reserved-rank-file-error";
+    auto const loaded = load_deck(root);
+    REQUIRE(loaded.has_value());
+
+    CHECK_FALSE(loaded->find_card(card_id::custom_minor("stars", "wands")).has_value());
+    CHECK(loaded->find_card(card_id::custom_minor("stars", "ace")).has_value());
+
+    auto const found = validate(*loaded);
+    auto const reserved =
+        std::ranges::find(found, std::string_view{"reserved-custom-name"}, &diagnostic::code);
+    REQUIRE(reserved != found.end());
+    CHECK(reserved->message.find("'wands'") != std::string::npos);
+    REQUIRE(reserved->path.has_value());
+    CHECK(reserved->path->generic_string() == "h1200/minor_arcana/stars/wands.png");
 }
 
 TEST_CASE("card references outside the canonical grammar are reported", "[validation][ids]")

@@ -10,4 +10,6 @@
 namespace arcana::validation
 {
 
+void check_missing_required_field(check_context const& ctx);
+
 }  // namespace arcana::validation

@@ -4,6 +4,7 @@
 #include "discovery.hpp"
 
 #include <asset_grammar.hpp>
+#include <identifiers.hpp>
 #include <utf8_path.hpp>
 
 #include <algorithm>
@@ -51,6 +52,18 @@ card_image image_at(image_root const& root, fs::path path)
     };
 }
 
+std::optional<card_image> sizeless_image(fs::path path)
+{
+    auto const filename = utf8_of(path.filename());
+    auto const extension = data::asset_filename::from_filename(filename).extension;
+
+    for (auto const kind : {image_kind::scalable, image_kind::raster})
+        if (data::chain_rank(kind, extension))
+            return card_image{.source_dir = {}, .path = std::move(path), .kind = kind};
+
+    return std::nullopt;
+}
+
 std::expected<card_id, error> major_asset_id(std::string_view base)
 {
     return card_id::parse(std::format("major_arcana.{}", base));
@@ -58,13 +71,12 @@ std::expected<card_id, error> major_asset_id(std::string_view base)
 
 std::expected<card_id, error> minor_asset_id(std::string_view suit_key, std::string_view base)
 {
-    // TODO: A canonical suit holding a custom rank key
     return card_id::parse(std::format("minor_arcana.{}.{}", suit_key, base));
 }
 
 bool is_suit_directory(std::string_view name)
 {
-    return suit_from_string(name).has_value() || is_custom_name(name);
+    return suit_from_string(name).has_value() || data::is_custom_name(name);
 }
 
 std::vector<image_root> find_image_roots(fs::path const& deck_root)

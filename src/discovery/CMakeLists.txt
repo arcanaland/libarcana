@@ -8,4 +8,4 @@ arcana_add_internal_library(
 )
 
 arcana_link_internal(arcana-discovery PUBLIC arcana-model)
-arcana_link_internal(arcana-discovery PRIVATE arcana-text arcana-vocab)
+arcana_link_internal(arcana-discovery PRIVATE arcana-identifiers arcana-text arcana-vocab)

@@ -43,6 +43,7 @@ class deck_reader
     void parse_metadata();
     void parse_excluded_cards();
     void parse_card_backs();
+    void add_back_images();
     void parse_aliases();
     void parse_major_arcana_remap();
     void parse_custom_cards();

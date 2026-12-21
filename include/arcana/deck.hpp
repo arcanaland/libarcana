@@ -264,6 +264,15 @@ struct card_back_design
     card_back_declaration declaration;
 
     std::optional<surrogate_file> surrogate;
+
+    // Every artwork of the design across the image roots, sorted by root name, with
+    // the top-level card_backs/ last. An explicit image path is the only one
+    std::vector<card_image> images;
+
+    // Each prefers the same size `card`'s does. One of no size comes last
+    [[nodiscard]] std::optional<card_image> best_raster_for_height(int target_height) const;
+    [[nodiscard]] std::optional<card_image> best_ansi_for_lines(int target_lines) const;
+    [[nodiscard]] std::optional<card_image> scalable_image() const;
 };
 
 struct excluded_cards

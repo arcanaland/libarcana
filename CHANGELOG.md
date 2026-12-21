@@ -18,15 +18,22 @@ Release description
 
 ### Added
 
-- A Windows x64 wheel (`win_amd64`). Building from the sdist on Windows is unsupported; install with `--only-binary arcana-tarot`.
+- A Windows x64 wheel.
+- New function `is_custom_name`.
+- New class `card_reference`  (card id + optional variant suffix)
+- New functions `write_card_image` and `write_card_back_image`.
+- New `card_back_design.images`, with `best_raster_for_height`, `best_ansi_for_lines` and `scalable_image`.
+- New validation check `missing-required-field`.
 
 ### Changed
 
-- `deck_library_path()` follows the deck spec's platform conventions: `~/Library/Application Support/tarot/decks` on macOS and `%LOCALAPPDATA%\tarot\decks` on Windows. Linux is unchanged.
+- `deck_library_path()` follows the deck spec's platform conventions: `~/Library/Application Support/tarot/decks` on macOS and `%LOCALAPPDATA%\tarot\decks` on Windows.
 
 ### Fixed
 
 - Fix crash when reading from paths with non-valid UTF-8 characters.
+- Card IDs now correctly refuse to parse reserved custom keys.
+- A canonical suit can now add extra ranks (e.g., `minor_arcana.cups.khan`).
 
 
 ## [0.5.2] - 2026-12-06

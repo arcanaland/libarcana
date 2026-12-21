@@ -51,6 +51,11 @@ struct discovered_asset
 // The model's view of one file found under `root`
 [[nodiscard]] card_image image_at(image_root const& root, std::filesystem::path path);
 
+// An artwork of no declared size, a raster or scalable one by its extension
+//
+// nullopt where the extension says neither
+[[nodiscard]] std::optional<card_image> sizeless_image(std::filesystem::path path);
+
 // The card a file based `base` under an image root's major_arcana/ names
 [[nodiscard]] std::expected<card_id, error> major_asset_id(std::string_view base);
 

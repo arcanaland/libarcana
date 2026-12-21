@@ -4,6 +4,7 @@
 #include "reader.hpp"
 
 #include <deck_state.hpp>
+#include <discovery.hpp>
 #include <ordering.hpp>
 #include <standard_cards.hpp>
 #include <text.hpp>
@@ -90,6 +91,7 @@ deck_state deck_reader::build() &&
     parse_metadata();
     parse_excluded_cards();
     parse_card_backs();
+    add_back_images();
     parse_aliases();
     parse_major_arcana_remap();
     parse_custom_cards();
@@ -231,6 +233,14 @@ void deck_reader::parse_card_backs()
 
     std::ranges::sort(discovered, {}, &card_back_design::id);
     deck_.card_backs.insert(deck_.card_backs.end(), discovered.begin(), discovered.end());
+}
+
+void deck_reader::add_back_images()
+{
+    for (auto& back : deck_.card_backs)
+        if (!back.image.empty())
+            if (auto image = sizeless_image(back.image))
+                back.images.push_back(*std::move(image));
 }
 
 void deck_reader::parse_aliases()

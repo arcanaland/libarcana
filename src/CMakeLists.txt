@@ -14,8 +14,10 @@ add_subdirectory(spdx)
 add_subdirectory(bcp47)
 add_subdirectory(uri)
 add_subdirectory(model)
+add_subdirectory(atomic_file)
 add_subdirectory(surrogate)
 add_subdirectory(vocab)
+add_subdirectory(assets)
 add_subdirectory(card_groups)
 add_subdirectory(seating)
 add_subdirectory(discovery)
@@ -39,6 +41,7 @@ target_sources(
             ${PROJECT_SOURCE_DIR}/include/arcana/card.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/color.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/surrogate.hpp
+            ${PROJECT_SOURCE_DIR}/include/arcana/assets.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/deck.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/loader.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/library.hpp
@@ -64,8 +67,10 @@ arcana_link_internal(
         arcana-bcp47
         arcana-uri
         arcana-model
+        arcana-atomic_file
         arcana-surrogate
         arcana-vocab
+        arcana-assets
         arcana-card_groups
         arcana-seating
         arcana-discovery

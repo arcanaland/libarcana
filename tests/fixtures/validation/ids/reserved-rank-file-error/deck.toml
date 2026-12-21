@@ -1,0 +1,6 @@
+# - `stars/wands.png` coins the reserved suit key `wands` as a rank
+[deck]
+schema_version = "2.0"
+name = "Invalid Tarot"
+version = "1.0"
+identifier = "invalid.oops/deck/invalid-tarot"
