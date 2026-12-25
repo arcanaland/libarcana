@@ -24,6 +24,7 @@ using namespace arcana::esoterica;
 
 using arcana::card_id;
 using arcana::error_code;
+using arcana::sharing_terms;
 using arcana::esoterica::detail::read_commentary;
 using arcana::esoterica::detail::read_failure;
 using arcana_test::temp_dir;

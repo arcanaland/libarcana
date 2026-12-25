@@ -5,6 +5,7 @@
 
 #include <arcana/card.hpp>
 #include <arcana/error.hpp>
+#include <arcana/sharing_terms.hpp>
 #include <arcana/surrogate.hpp>
 
 #include <cstdint>
@@ -37,15 +38,6 @@ enum class pip_style : std::uint8_t
     unstated,
     scenic,
     emblematic,
-};
-
-// [deck].redistribution and [deck].derivation
-enum class sharing_terms : std::uint8_t
-{
-    unstated,
-    full,
-    surrogate,
-    none,
 };
 
 // [deck].card_size_mm, in millimetres

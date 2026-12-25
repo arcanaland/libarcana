@@ -17,6 +17,7 @@ using namespace arcana::esoterica;
 
 using arcana::card_id;
 using arcana::rank;
+using arcana::sharing_terms;
 using arcana::suit;
 
 namespace

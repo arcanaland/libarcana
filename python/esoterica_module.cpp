@@ -58,11 +58,6 @@ void bind_enums(nb::module_& m)
         .value("about", commentary_rel::about)
         .value("other", commentary_rel::other);
 
-    nb::enum_<sharing_terms>(m, "sharing_terms")
-        .value("unstated", sharing_terms::unstated)
-        .value("full", sharing_terms::full)
-        .value("none", sharing_terms::none);
-
     nb::enum_<group_family>(m, "group_family")
         .value("all", group_family::all)
         .value("arcana", group_family::arcana)

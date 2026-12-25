@@ -42,6 +42,7 @@ target_sources(
             ${PROJECT_SOURCE_DIR}/include/arcana/paths.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/card.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/color.hpp
+            ${PROJECT_SOURCE_DIR}/include/arcana/sharing_terms.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/surrogate.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/assets.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/deck.hpp

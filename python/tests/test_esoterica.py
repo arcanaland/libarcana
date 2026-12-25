@@ -26,9 +26,7 @@ def test_all_is_exactly_the_public_names_of_the_submodule() -> None:
 
 
 def test_nothing_is_reexported_at_the_top_level() -> None:
-    # sharing_terms is the deck's, a different type
-    assert set(esoterica.__all__) & set(arcana.__all__) == {"sharing_terms"}
-    assert esoterica.sharing_terms is not arcana.sharing_terms
+    assert set(esoterica.__all__).isdisjoint(arcana.__all__)
 
 
 def test_metadata(book: esoterica.commentary) -> None:
@@ -50,8 +48,8 @@ def test_metadata(book: esoterica.commentary) -> None:
     assert metadata.translates == "org.example/esoterica/standard-tarot-notes-original"
     assert metadata.copyright == "2026 Pixie Harris"
     assert metadata.attribution == "Notes by Pixie Harris"
-    assert metadata.redistribution == esoterica.sharing_terms.full
-    assert metadata.derivation == esoterica.sharing_terms.none
+    assert metadata.redistribution == arcana.sharing_terms.full
+    assert metadata.derivation == arcana.sharing_terms.none
     assert metadata.tags == ["notes", "guidebook"]
     assert metadata.effective_language() == "en-GB"
     assert metadata == book.metadata

@@ -12,6 +12,7 @@
 #include <text.hpp>
 #include <toml_read.hpp>
 #include <utf8_path.hpp>
+#include <vocabulary.hpp>
 
 #include <arcana/surrogate.hpp>
 
@@ -60,18 +61,6 @@ std::vector<origin_term> read_origin(toml::node_view<toml::node const> const& no
 
     std::ranges::sort(terms, {}, &origin_term::system);
     return terms;
-}
-
-template <typename E, std::size_t N>
-using vocabulary = std::array<std::pair<std::string_view, E>, N>;
-
-// The enumerator a token names, or fallback for a token it does not know
-template <typename E, std::size_t N>
-E from_token(vocabulary<E, N> const& known, std::string_view token, E fallback)
-{
-    auto const found = std::ranges::find(known, token, &std::pair<std::string_view, E>::first);
-
-    return found == known.end() ? fallback : found->second;
 }
 
 // The registry for supplied names.

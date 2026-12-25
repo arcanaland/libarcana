@@ -25,7 +25,6 @@ from ._core.esoterica import (
     is_registered_passage,
     load_commentary,
     passage,
-    sharing_terms,
     symbol,
     work_relation,
 )
@@ -49,7 +48,6 @@ __all__ = [
     "is_registered_passage",
     "load_commentary",
     "passage",
-    "sharing_terms",
     "symbol",
     "work_relation",
 ]

@@ -4,6 +4,7 @@
 #pragma once
 
 #include <arcana/card.hpp>
+#include <arcana/sharing_terms.hpp>
 
 #include <cstdint>
 #include <filesystem>
@@ -58,14 +59,6 @@ enum class commentary_rel : std::uint8_t
     pattern,
     about,
     other,
-};
-
-// [meta].redistribution and [meta].derivation
-enum class sharing_terms : std::uint8_t
-{
-    unstated,
-    full,
-    none,
 };
 
 // One [meta].related entry

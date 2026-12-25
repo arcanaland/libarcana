@@ -10,12 +10,12 @@
 #include <toml_file.hpp>
 #include <toml_read.hpp>
 #include <utf8_path.hpp>
+#include <vocabulary.hpp>
 
 #include <arcana/esoterica/loader.hpp>
 
 #include <algorithm>
 #include <array>
-#include <cstddef>
 #include <format>
 #include <memory>
 #include <optional>
@@ -34,9 +34,11 @@ namespace detail
 namespace
 {
 
+using arcana::detail::from_token;
 using arcana::detail::get_string;
 using arcana::detail::get_string_array;
 using arcana::detail::get_string_or;
+using arcana::detail::vocabulary;
 
 // ----- Document order -------------
 
@@ -176,49 +178,35 @@ std::optional<correspondence_value> correspondence_from(toml::node const& node)
 
 // ----- [meta] -------------
 
-template <typename Enum>
-struct token
-{
-    std::string_view name;
-    Enum value;
-};
+constexpr vocabulary<commentary_type, 7> commentary_types{{
+    {"book", commentary_type::book},
+    {"chapter", commentary_type::chapter},
+    {"article", commentary_type::article},
+    {"webpage", commentary_type::webpage},
+    {"manuscript", commentary_type::manuscript},
+    {"document", commentary_type::document},
+    {"tradition", commentary_type::tradition},
+}};
 
-constexpr auto commentary_types = std::to_array<token<commentary_type>>({
-    {.name = "book", .value = commentary_type::book},
-    {.name = "chapter", .value = commentary_type::chapter},
-    {.name = "article", .value = commentary_type::article},
-    {.name = "webpage", .value = commentary_type::webpage},
-    {.name = "manuscript", .value = commentary_type::manuscript},
-    {.name = "document", .value = commentary_type::document},
-    {.name = "tradition", .value = commentary_type::tradition},
-});
+constexpr vocabulary<work_relation, 3> work_relations{{
+    {"transcribes", work_relation::transcribes},
+    {"abridges", work_relation::abridges},
+    {"annotates", work_relation::annotates},
+}};
 
-constexpr auto work_relations = std::to_array<token<work_relation>>({
-    {.name = "transcribes", .value = work_relation::transcribes},
-    {.name = "abridges", .value = work_relation::abridges},
-    {.name = "annotates", .value = work_relation::annotates},
-});
+constexpr vocabulary<commentary_rel, 2> commentary_rels{{
+    {"pattern", commentary_rel::pattern},
+    {"about", commentary_rel::about},
+}};
 
-constexpr auto commentary_rels = std::to_array<token<commentary_rel>>({
-    {.name = "pattern", .value = commentary_rel::pattern},
-    {.name = "about", .value = commentary_rel::about},
-});
-
-constexpr auto sharing_vocabulary = std::to_array<token<sharing_terms>>({
-    {.name = "full", .value = sharing_terms::full},
-    {.name = "none", .value = sharing_terms::none},
-});
-
-template <typename Enum, std::size_t N>
-Enum value_of(std::array<token<Enum>, N> const& tokens, std::string_view name, Enum fallback)
-{
-    auto const found = std::ranges::find(tokens, name, &token<Enum>::name);
-    return found != tokens.end() ? found->value : fallback;
-}
+constexpr vocabulary<sharing_terms, 2> sharing_vocabulary{{
+    {"full", sharing_terms::full},
+    {"none", sharing_terms::none},
+}};
 
 commentary_type type_from(std::optional<std::string> const& name)
 {
-    return name ? value_of(commentary_types, *name, commentary_type::other)
+    return name ? from_token(commentary_types, *name, commentary_type::other)
                 : commentary_type::unstated;
 }
 
@@ -240,7 +228,7 @@ std::vector<commentary_relation> read_related(toml::array const* rows)
             continue;
 
         related.push_back({
-            .rel = value_of(commentary_rels, *rel, commentary_rel::other),
+            .rel = from_token(commentary_rels, *rel, commentary_rel::other),
             .rel_name = *rel,
             .target = *std::move(target),
             .title = get_string((*table)["title"]),
@@ -278,7 +266,7 @@ commentary_metadata read_metadata(toml::table const& meta)
     auto const relation_name = get_string(meta["relation"]);
 
     auto const sharing = [&meta](std::string_view key)
-    { return value_of(sharing_vocabulary, get_string_or(meta[key]), sharing_terms::unstated); };
+    { return from_token(sharing_vocabulary, get_string_or(meta[key]), sharing_terms::unstated); };
 
     return {
         .schema_version = get_string_or(meta["schema_version"]),
@@ -289,7 +277,7 @@ commentary_metadata read_metadata(toml::table const& meta)
         .type_name = type_name,
         .version = get_string(meta["version"]),
         .author = get_string(meta["author"]),
-        .relation = relation_name ? value_of(work_relations, *relation_name, work_relation::other)
+        .relation = relation_name ? from_token(work_relations, *relation_name, work_relation::other)
                                   : work_relation::unstated,
         .relation_name = relation_name,
         .related = read_related(meta["related"].as_array()),
