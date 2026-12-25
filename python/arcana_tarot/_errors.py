@@ -12,3 +12,8 @@ if TYPE_CHECKING:
 class deck_error(RuntimeError):
     code: error_code
     message: str
+
+
+class commentary_error(RuntimeError):
+    code: error_code
+    message: str

@@ -385,6 +385,17 @@ TEST_CASE("load_deck_document reports why a deck is unreadable", "[summary]")
         CHECK(document.error().message.find("deck.toml") != std::string::npos);
     }
 
+    SECTION("a directory named deck.toml says so")
+    {
+        arcana_test::temp_dir deck;
+        std::filesystem::create_directory(deck.path() / "deck.toml");
+
+        auto const document = load_deck_document(deck.path());
+        REQUIRE_FALSE(document.has_value());
+        CHECK(document.error().code == arcana::error_code::parse_error);
+        CHECK(document.error().message.contains("is a directory, not a file"));
+    }
+
     SECTION("a file with no [deck] table says so")
     {
         arcana_test::temp_dir deck;

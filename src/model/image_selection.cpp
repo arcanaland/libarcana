@@ -3,6 +3,8 @@
 
 #include "image_selection.hpp"
 
+#include <lookup.hpp>
+
 #include <algorithm>
 #include <cstdlib>
 #include <optional>
@@ -67,12 +69,7 @@ std::optional<card_image> best_ansi_for_lines(std::span<card_image const> images
 
 std::optional<card_image> scalable_image(std::span<card_image const> images)
 {
-    auto const found = std::ranges::find(images, image_kind::scalable, &card_image::kind);
-
-    if (found == images.end())
-        return std::nullopt;
-
-    return *found;
+    return find_by(images, image_kind::scalable, &card_image::kind);
 }
 
 }  // namespace arcana::detail

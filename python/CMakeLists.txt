@@ -26,9 +26,10 @@ set(arcana_python_package_dir ${arcana_python_root}/${arcana_python_package})
 set(arcana_python_sources
     ${arcana_python_package}/__init__.py
     ${arcana_python_package}/_errors.py
+    ${arcana_python_package}/esoterica.py
   )
 
-nanobind_add_module(arcana-python NB_STATIC STABLE_ABI arcana_module.cpp)
+nanobind_add_module(arcana-python NB_STATIC STABLE_ABI arcana_module.cpp esoterica_module.cpp)
 
 set_target_properties(
     arcana-python
@@ -38,10 +39,18 @@ set_target_properties(
   )
 target_link_libraries(arcana-python PRIVATE arcana::arcana)
 
+# A package of stubs, since _core has a submodule
+set(arcana_python_stubs
+    ${arcana_python_package_dir}/_core/__init__.pyi
+    ${arcana_python_package_dir}/_core/esoterica.pyi
+  )
+
 nanobind_add_stub(
     arcana-python-stub
     MODULE ${arcana_python_package}._core
-    OUTPUT ${arcana_python_package_dir}/_core.pyi
+    RECURSIVE
+    OUTPUT_PATH ${arcana_python_package_dir}
+    OUTPUT ${arcana_python_stubs}
     MARKER_FILE ${arcana_python_package_dir}/py.typed
     PATTERN_FILE ${CMAKE_CURRENT_SOURCE_DIR}/stubgen-patterns.txt
     PYTHON_PATH ${arcana_python_root}
@@ -58,10 +67,10 @@ if(ARCANA_INSTALL_PYTHON_MODULE)
     install(
         FILES
             ${arcana_python_sources}
-            ${arcana_python_package_dir}/_core.pyi
             ${arcana_python_package_dir}/py.typed
         DESTINATION ${arcana_python_package}
       )
+    install(FILES ${arcana_python_stubs} DESTINATION ${arcana_python_package}/_core)
 endif()
 
 if(ARCANA_BUILD_TESTS)

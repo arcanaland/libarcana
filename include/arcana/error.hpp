@@ -15,6 +15,9 @@ enum class error_code : std::uint8_t
     parse_error,
     io_error,
     invalid_argument,
+
+    // A well-formed schema version of a major this library does not read
+    unsupported_version,
 };
 
 struct error

@@ -18,10 +18,13 @@ Release description
 
 ### Added
 
+- New `arcana_tarot.esoterica` module which reads a esoterica files with `load_commentary`.
 - Added new property `rule.applies_to` to determine which spec versions a validation rule applies to.
+- New `error_code.unsupported_version`.
 
 ### Changed
 
+- **Breaking:** `card_id` and `card_reference` are now read-only.
 - The tarot deck component now targets spec v2.0 RC2.
 
 ### Fixed

@@ -13,6 +13,7 @@ arcana_add_internal_library(
         standard_cards.hpp
         toml_file.hpp
         toml_read.hpp
+        vocabulary.hpp
     SOURCES
         document.cpp
         names.cpp

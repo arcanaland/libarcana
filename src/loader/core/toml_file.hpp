@@ -5,6 +5,7 @@
 
 #include <toml++/toml.hpp>
 
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <string>
@@ -12,10 +13,20 @@
 namespace arcana::detail
 {
 
+enum class toml_failure : std::uint8_t
+{
+    unreadable,
+    malformed,
+};
+
+struct toml_file_error
+{
+    toml_failure reason;
+    std::string description;
+};
+
 // Reads and parses a TOML file.
-//
-// @returns the table, or a description of why it could not be read or parsed
-[[nodiscard]] std::expected<toml::table, std::string> parse_toml_file(
+[[nodiscard]] std::expected<toml::table, toml_file_error> parse_toml_file(
     std::filesystem::path const& path
 );
 

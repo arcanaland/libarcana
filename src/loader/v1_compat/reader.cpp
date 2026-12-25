@@ -283,22 +283,21 @@ std::vector<custom_card_def> deck_reader::parse_minor_custom_cards(toml::array c
 {
     std::vector<custom_card_def> result;
 
-    for (auto const& element : array)
-    {
-        auto const* t = element.as_table();
-        if (t == nullptr)
-            continue;
-
-        result.push_back(
-            custom_card_def{
-                .id = get_string_or((*t)["id"]),
-                .name = get_string_or((*t)["name"]),
-                .image_ref = get_string_or((*t)["image"]),
-                .alt_text = get_string((*t)["alt_text"]),
-                .position = (*t)["position"].value<int>()
-            }
-        );
-    }
+    for_each_table(
+        &array,
+        [&result](toml::table const& t)
+        {
+            result.push_back(
+                custom_card_def{
+                    .id = get_string_or(t["id"]),
+                    .name = get_string_or(t["name"]),
+                    .image_ref = get_string_or(t["image"]),
+                    .alt_text = get_string(t["alt_text"]),
+                    .position = t["position"].value<int>()
+                }
+            );
+        }
+    );
 
     return result;
 }
