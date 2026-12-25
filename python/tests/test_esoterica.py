@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 import gc
+from collections.abc import Mapping
 from pathlib import Path
 
 import arcana_tarot as arcana
@@ -15,9 +16,7 @@ def book(fixtures_dir: Path) -> esoterica.commentary:
 
 
 def fool_of(book: esoterica.commentary) -> esoterica.entry_content:
-    entry = book.find_card(arcana.card_id.standard_major(0))
-    assert entry is not None
-    return entry.content
+    return book.cards[arcana.card_id.standard_major(0)]
 
 
 def test_all_is_exactly_the_public_names_of_the_submodule() -> None:
@@ -86,7 +85,7 @@ def test_work(book: esoterica.commentary) -> None:
 
 
 def test_passages_are_a_string_or_a_list(book: esoterica.commentary) -> None:
-    passages = {one.key: one.value for one in fool_of(book).passages}
+    passages = fool_of(book).passages
 
     assert passages == {
         "text": "The Fool leaves.\n\nThe cliff stays.",
@@ -95,13 +94,22 @@ def test_passages_are_a_string_or_a_list(book: esoterica.commentary) -> None:
         "reversed.advice.timing": "Later than hoped.",
         "x_margin": "See also the Moon.",
     }
-    assert list(passages)[0] == "text"
+    assert list(passages) == [
+        "text",
+        "keywords",
+        "advice.work",
+        "reversed.advice.timing",
+        "x_margin",
+    ]
+    assert passages.get("theme") is None
 
 
 def test_symbols_and_artwork(book: esoterica.commentary) -> None:
     content = fool_of(book)
-    dog, cliff = content.symbols
-    (note,) = content.artwork
+    assert list(content.symbols) == ["little_dog", "cliff"]
+    assert list(content.artwork) == ["example"]
+    dog, cliff = content.symbols.values()
+    note = content.artwork["example"]
 
     assert (dog.key, dog.label, dog.artwork) == ("little_dog", "The Dog?", "example")
     assert dog.text == ["It barks.", "It follows."]
@@ -111,7 +119,7 @@ def test_symbols_and_artwork(book: esoterica.commentary) -> None:
 
 
 def test_correspondences_keep_their_types(book: esoterica.commentary) -> None:
-    values = {one.key: one.value for one in fool_of(book).correspondences}
+    values = fool_of(book).correspondences
 
     assert values == {
         "number": 0,
@@ -130,7 +138,7 @@ def test_correspondences_keep_their_types(book: esoterica.commentary) -> None:
 
 
 def test_groups(book: esoterica.commentary) -> None:
-    assert [group.id.to_key() for group in book.groups] == [
+    assert [group.to_key() for group in book.groups] == [
         "all",
         "suits.cups",
         "arcana.major",
@@ -140,35 +148,108 @@ def test_groups(book: esoterica.commentary) -> None:
         "land.arcana/spread/celtic-cross#challenge",
     ]
 
-    lunar = book.find_group(esoterica.group_id(esoterica.group_family.custom, "lunar"))
-    assert lunar is not None
+    lunar = book.groups[esoterica.group_id(esoterica.group_family.custom, "lunar")]
     assert lunar.id.family == esoterica.group_family.custom
     assert lunar.id.member == "lunar"
     assert [card.to_canonical() for card in lunar.cards] == [
         "major_arcana.18",
         "minor_arcana.cups.queen",
     ]
-    assert lunar.content.passages[0].value == "Read these as one."
-    assert book.find_group(esoterica.group_id(esoterica.group_family.suits, "wands")) is None
-    assert book.find_group(esoterica.group_id(esoterica.group_family.all)) == book.groups[0]
+    assert lunar.content.passages["text"] == "Read these as one."
+    assert esoterica.group_id(esoterica.group_family.suits, "wands") not in book.groups
 
 
 def test_cards(book: esoterica.commentary) -> None:
-    assert [entry.id.to_canonical() for entry in book.cards] == [
+    assert [card.to_canonical() for card in book.cards] == [
         "major_arcana.00",
         "major_arcana.happy_squirrel",
         "minor_arcana.stars.comet",
     ]
-    assert book.find_card(arcana.card_id.standard_major(1)) is None
 
 
-def test_an_entry_outlives_its_commentary(fixtures_dir: Path) -> None:
+def test_the_views_are_mappings(book: esoterica.commentary) -> None:
+    fool, magician = arcana.card_id.standard_major(0), arcana.card_id.standard_major(1)
+    cards = book.cards
+
+    assert isinstance(cards, Mapping)
+    assert isinstance(book.groups, Mapping)
+    assert len(cards) == 3
+    assert len(book.groups) == 7
+
+    assert fool in cards
+    assert magician not in cards
+    assert cards.get(fool) == cards[fool]
+    assert cards.get(magician) is None
+    assert cards.get(magician, "nothing") == "nothing"
+    with pytest.raises(KeyError) as excinfo:
+        cards[magician]
+    assert excinfo.value.args == (magician,)
+
+    assert list(cards.keys()) == list(cards)
+    assert list(cards.values()) == [cards[card] for card in cards]
+    assert list(cards.items()) == [(card, cards[card]) for card in cards]
+    assert cards == book.cards
+    assert cards == dict(cards)
+    assert cards != {}
+    assert cards != list(cards)
+    with pytest.raises(TypeError):
+        hash(cards)
+
+
+def test_a_view_refuses_a_key_of_another_type(book: esoterica.commentary) -> None:
+    with pytest.raises(TypeError):
+        book.cards.get("major_arcana.00")
+
+
+def test_a_commentary_is_read_only(book: esoterica.commentary) -> None:
+    fool = arcana.card_id.standard_major(0)
+    content = book.cards[fool]
+
+    with pytest.raises(TypeError):
+        book.cards[fool] = content  # ty: ignore[invalid-assignment]
+    for mapping in (
+        content.passages,
+        content.symbols,
+        content.artwork,
+        content.correspondences,
+    ):
+        with pytest.raises(TypeError):
+            mapping["text"] = "Changed."  # ty: ignore[invalid-assignment]
+    with pytest.raises(AttributeError):
+        content.symbols["cliff"].label = "Changed."  # ty: ignore[invalid-assignment]
+
+    for unmade in (esoterica.entry_content, esoterica.group_entry, esoterica.symbol):
+        with pytest.raises(TypeError):
+            unmade()
+
+
+def test_group_ids_hash_by_value() -> None:
+    cups = esoterica.group_id(esoterica.group_family.suits, "cups")
+    same = esoterica.group_id(esoterica.group_family.suits, "cups")
+
+    assert hash(cups) == hash(same)
+    assert {cups: "water"}[same] == "water"
+    assert esoterica.group_id() == esoterica.group_id(esoterica.group_family.all)
+    assert repr(cups) == "<group_id suits.cups>"
+    with pytest.raises(AttributeError):
+        cups.member = "wands"  # ty: ignore[invalid-assignment]
+
+
+def test_a_view_outlives_its_commentary(fixtures_dir: Path) -> None:
     book = esoterica.load_commentary(fixtures_dir / "esoterica" / "full.toml")
-    entry, metadata = book.cards[0], book.metadata
+    cards, metadata = book.cards, book.metadata
+    remaining = iter(book.groups)
     del book
     gc.collect()
 
-    assert entry.content.passages[1].value == ["leaving", "lightness"]
+    content = cards[arcana.card_id.standard_major(0)]
+    dog = content.symbols["little_dog"]
+    del cards, content
+    gc.collect()
+
+    assert dog.label == "The Dog?"
+    assert repr(dog) == "<symbol little_dog>"
+    assert next(remaining).to_key() == "all"
     assert metadata.author == "Pixie Harris"
 
 
@@ -179,30 +260,6 @@ def test_commentaries_compare_by_load(fixtures_dir: Path) -> None:
     assert book == book
     assert book != esoterica.load_commentary(path)
     assert book.path == path
-
-
-def test_aggregates_construct_empty_and_take_values() -> None:
-    text = esoterica.passage()
-    text.key, text.value = "keywords", ["one", "two"]
-    assert text.value == ["one", "two"]
-    assert repr(text) == "<passage keywords>"
-    assert text != esoterica.passage()
-
-    number = esoterica.correspondence()
-    number.key, number.value = "number", 7
-    assert number.value == 7 and type(number.value) is int
-    number.value = True
-    assert number.value is True
-    assert repr(number) == "<correspondence number>"
-
-    assert repr(esoterica.symbol()) == "<symbol >"
-    assert repr(esoterica.artwork_note()) == "<artwork_note >"
-    assert repr(esoterica.group_id()) == "<group_id all>"
-    assert esoterica.symbol() == esoterica.symbol()
-    assert esoterica.artwork_note() == esoterica.artwork_note()
-    assert esoterica.commentary_relation() == esoterica.commentary_relation()
-    assert esoterica.card_entry() == esoterica.card_entry()
-    assert esoterica.group_entry().content == esoterica.entry_content()
 
 
 @pytest.mark.parametrize(

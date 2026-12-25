@@ -24,6 +24,7 @@ Release description
 
 ### Changed
 
+- **Breaking:** `card_id` and `card_reference` are now read-only.
 - The tarot deck component now targets spec v2.0 RC2.
 
 ### Fixed

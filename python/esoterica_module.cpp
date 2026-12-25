@@ -20,6 +20,8 @@
 
 #include <filesystem>
 #include <format>
+#include <functional>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -122,52 +124,175 @@ void bind_metadata(nb::module_& m)
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 }
 
+// The items by key, in document order, in a dict that refuses writes
+template <typename T, typename Value>
+nb::object mapping_of(std::vector<T> const& items, Value const& value)
+{
+    nb::dict by_key;
+    for (auto const& item : items)
+        by_key[nb::cast(item.key)] = nb::cast(value(item), nb::rv_policy::copy);
+
+    return nb::module_::import_("types").attr("MappingProxyType")(by_key);
+}
+
+struct card_view
+{
+    using key_type = arcana::card_id;
+
+    commentary book;
+
+    [[nodiscard]] auto entries() const
+    {
+        return book.cards();
+    }
+
+    [[nodiscard]] std::optional<entry_content> find(key_type const& id) const
+    {
+        auto entry = book.find_card(id);
+        if (!entry)
+            return std::nullopt;
+        return std::move(entry->content);
+    }
+};
+
+struct group_view
+{
+    using key_type = group_id;
+
+    commentary book;
+
+    [[nodiscard]] auto entries() const
+    {
+        return book.groups();
+    }
+
+    [[nodiscard]] std::optional<group_entry> find(key_type const& id) const
+    {
+        return book.find_group(id);
+    }
+};
+
+// Binds a view as a read-only collections.abc.Mapping
+template <typename View>
+void bind_mapping_view(nb::module_& m, char const* name)
+{
+    using key_type = typename View::key_type;
+
+    nb::class_<View> view(m, name);
+    view.def("__len__", [](View const& self) { return self.entries().size(); })
+        .def(
+            "__iter__",
+            [](View const& self)
+            {
+                nb::list keys;
+                for (auto const& entry : self.entries())
+                    keys.append(nb::cast(entry.id, nb::rv_policy::copy));
+                return nb::iter(keys);
+            }
+        )
+        .def(
+            "__contains__",
+            [](View const& self, key_type const& key) { return self.find(key).has_value(); }
+        )
+        .def(
+            "__getitem__",
+            [](View const& self, key_type const& key)
+            {
+                auto found = self.find(key);
+                if (!found)
+                {
+                    PyErr_SetObject(PyExc_KeyError, nb::cast(key, nb::rv_policy::copy).ptr());
+                    throw nb::python_error();
+                }
+                return std::move(*found);
+            }
+        )
+        .def(
+            "get",
+            [](View const& self, key_type const& key, nb::object fallback)
+            {
+                auto found = self.find(key);
+                return found ? nb::cast(std::move(*found)) : std::move(fallback);
+            },
+            nb::arg("key"), nb::arg("default") = nb::none()
+        )
+        .def(
+            "__eq__",
+            [](nb::handle self, nb::handle other) -> nb::object
+            {
+                if (!nb::isinstance(other, nb::module_::import_("collections.abc").attr("Mapping")))
+                    return nb::borrow(Py_NotImplemented);
+
+                nb::handle const dict{reinterpret_cast<PyObject*>(&PyDict_Type)};
+                return nb::cast(dict(self).equal(dict(other)));
+            },
+            nb::arg("other").none()
+        );
+
+    for (auto const& [method, type] :
+         {std::pair{"keys", "KeysView"}, std::pair{"values", "ValuesView"},
+          std::pair{"items", "ItemsView"}})
+        view.def(
+            method, [type](nb::handle self)
+            { return nb::module_::import_("collections.abc").attr(type)(self); }
+        );
+
+    // Equal by value, so not hashable by identity
+    view.attr("__hash__") = nb::none();
+
+    nb::module_::import_("collections.abc").attr("Mapping").attr("register")(view);
+}
+
 void bind_entries(nb::module_& m)
 {
-    nb::class_<passage>(m, "passage")
-        .def(nb::init<>())
-        .def_rw("key", &passage::key)
-        .def_rw("value", &passage::value)
-        .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
-        .def("__repr__", [](passage const& self) { return std::format("<passage {}>", self.key); });
-
     nb::class_<symbol>(m, "symbol")
-        .def(nb::init<>())
-        .def_rw("key", &symbol::key)
-        .def_rw("text", &symbol::text)
-        .def_rw("label", &symbol::label)
-        .def_rw("artwork", &symbol::artwork)
+        .def_ro("key", &symbol::key)
+        .def_ro("text", &symbol::text)
+        .def_ro("label", &symbol::label)
+        .def_ro("artwork", &symbol::artwork)
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
         .def("__repr__", [](symbol const& self) { return std::format("<symbol {}>", self.key); });
 
     nb::class_<artwork_note>(m, "artwork_note")
-        .def(nb::init<>())
-        .def_rw("key", &artwork_note::key)
-        .def_rw("text", &artwork_note::text)
-        .def_rw("label", &artwork_note::label)
+        .def_ro("key", &artwork_note::key)
+        .def_ro("text", &artwork_note::text)
+        .def_ro("label", &artwork_note::label)
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
         .def(
             "__repr__",
             [](artwork_note const& self) { return std::format("<artwork_note {}>", self.key); }
         );
 
-    nb::class_<correspondence>(m, "correspondence")
-        .def(nb::init<>())
-        .def_rw("key", &correspondence::key)
-        .def_rw("value", &correspondence::value)
-        .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
-        .def(
-            "__repr__",
-            [](correspondence const& self) { return std::format("<correspondence {}>", self.key); }
-        );
-
     nb::class_<entry_content>(m, "entry_content")
-        .def(nb::init<>())
-        .def_rw("passages", &entry_content::passages)
-        .def_rw("symbols", &entry_content::symbols)
-        .def_rw("artwork", &entry_content::artwork)
-        .def_rw("correspondences", &entry_content::correspondences)
-        .def_rw("undefined_slots", &entry_content::undefined_slots)
+        .def_prop_ro(
+            "passages", [](entry_content const& self)
+            { return mapping_of(self.passages, [](passage const& one) { return one.value; }); },
+            nb::sig("def passages(self) -> collections.abc.Mapping[str, str | list[str]]")
+        )
+        .def_prop_ro(
+            "symbols", [](entry_content const& self)
+            { return mapping_of(self.symbols, [](symbol const& one) { return one; }); },
+            nb::sig("def symbols(self) -> collections.abc.Mapping[str, symbol]")
+        )
+        .def_prop_ro(
+            "artwork", [](entry_content const& self)
+            { return mapping_of(self.artwork, [](artwork_note const& one) { return one; }); },
+            nb::sig("def artwork(self) -> collections.abc.Mapping[str, artwork_note]")
+        )
+        .def_prop_ro(
+            "correspondences",
+            [](entry_content const& self)
+            {
+                return mapping_of(
+                    self.correspondences, [](correspondence const& one) { return one.value; }
+                );
+            },
+            nb::sig(
+                "def correspondences(self) -> collections.abc.Mapping[str, "
+                "bool | int | float | str | list[bool | int | float | str]]"
+            )
+        )
+        .def_ro("undefined_slots", &entry_content::undefined_slots)
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
     nb::class_<group_id>(m, "group_id")
@@ -177,27 +302,26 @@ void bind_entries(nb::module_& m)
             { new (self) group_id{.family = family, .member = std::move(member)}; },
             nb::arg("family"), nb::arg("member") = ""
         )
-        .def_rw("family", &group_id::family)
-        .def_rw("member", &group_id::member)
+        .def_ro("family", &group_id::family)
+        .def_ro("member", &group_id::member)
         .def("to_key", &group_id::to_key)
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
+        .def(
+            "__hash__", [](group_id const& self) { return std::hash<std::string>{}(self.to_key()); }
+        )
         .def(
             "__repr__",
             [](group_id const& self) { return std::format("<group_id {}>", self.to_key()); }
         );
 
-    nb::class_<card_entry>(m, "card_entry")
-        .def(nb::init<>())
-        .def_rw("id", &card_entry::id)
-        .def_rw("content", &card_entry::content)
+    nb::class_<group_entry>(m, "group_entry")
+        .def_ro("id", &group_entry::id)
+        .def_ro("cards", &group_entry::cards)
+        .def_ro("content", &group_entry::content)
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
-    nb::class_<group_entry>(m, "group_entry")
-        .def(nb::init<>())
-        .def_rw("id", &group_entry::id)
-        .def_rw("cards", &group_entry::cards)
-        .def_rw("content", &group_entry::content)
-        .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
+    bind_mapping_view<card_view>(m, "_card_view");
+    bind_mapping_view<group_view>(m, "_group_view");
 }
 
 }  // namespace
@@ -218,15 +342,16 @@ void bind_esoterica(nb::module_& m)
         .def_prop_ro("path", &commentary::path)
         .def_prop_ro("metadata", &commentary::metadata)
         .def_prop_ro(
-            "cards", [](commentary const& self)
-            { return std::vector<card_entry>(self.cards().begin(), self.cards().end()); }
+            "cards", [](commentary const& self) { return card_view{self}; },
+            nb::sig(
+                "def cards(self) -> "
+                "collections.abc.Mapping[arcana_tarot._core.card_id, entry_content]"
+            )
         )
         .def_prop_ro(
-            "groups", [](commentary const& self)
-            { return std::vector<group_entry>(self.groups().begin(), self.groups().end()); }
+            "groups", [](commentary const& self) { return group_view{self}; },
+            nb::sig("def groups(self) -> collections.abc.Mapping[group_id, group_entry]")
         )
-        .def("find_card", &commentary::find_card, nb::arg("id"))
-        .def("find_group", &commentary::find_group, nb::arg("id"))
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 
     sub.def(

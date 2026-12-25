@@ -8,7 +8,6 @@ Unstable: anything here may change between releases before 1.0.
 
 from ._core.esoterica import (
     artwork_note,
-    card_entry,
     commentary,
     commentary_error,
     commentary_metadata,
@@ -16,7 +15,6 @@ from ._core.esoterica import (
     commentary_relation,
     commentary_type,
     commentary_work,
-    correspondence,
     entry_content,
     group_entry,
     group_family,
@@ -24,14 +22,12 @@ from ._core.esoterica import (
     is_registered_correspondence,
     is_registered_passage,
     load_commentary,
-    passage,
     symbol,
     work_relation,
 )
 
 __all__ = [
     "artwork_note",
-    "card_entry",
     "commentary",
     "commentary_error",
     "commentary_metadata",
@@ -39,7 +35,6 @@ __all__ = [
     "commentary_relation",
     "commentary_type",
     "commentary_work",
-    "correspondence",
     "entry_content",
     "group_entry",
     "group_family",
@@ -47,7 +42,6 @@ __all__ = [
     "is_registered_correspondence",
     "is_registered_passage",
     "load_commentary",
-    "passage",
     "symbol",
     "work_relation",
 ]

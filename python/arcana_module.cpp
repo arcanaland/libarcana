@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <expected>
 #include <format>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -226,13 +227,12 @@ NB_MODULE(_core, m)  // NOLINT
         .def_rw("message", &error::message);
 
     nb::class_<card_id>(m, "card_id")
-        .def(nb::init<>())
-        .def_rw("cls", &card_id::cls)
-        .def_rw("number", &card_id::number)
-        .def_rw("standard_suit", &card_id::standard_suit)
-        .def_rw("standard_rank", &card_id::standard_rank)
-        .def_rw("suit_key", &card_id::suit_key)
-        .def_rw("custom_id", &card_id::custom_id)
+        .def_ro("cls", &card_id::cls)
+        .def_ro("number", &card_id::number)
+        .def_ro("standard_suit", &card_id::standard_suit)
+        .def_ro("standard_rank", &card_id::standard_rank)
+        .def_ro("suit_key", &card_id::suit_key)
+        .def_ro("custom_id", &card_id::custom_id)
         .def_static("standard_major", &card_id::standard_major, nb::arg("number"))
         .def_static(
             "standard_minor", &card_id::standard_minor, nb::arg("standard_suit"),
@@ -253,19 +253,26 @@ NB_MODULE(_core, m)  // NOLINT
         )
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
         .def(
+            "__hash__",
+            [](card_id const& self) { return std::hash<std::string>{}(self.to_canonical()); }
+        )
+        .def(
             "__repr__", [](card_id const& self) { return "<card_id " + self.to_canonical() + ">"; }
         );
 
     nb::class_<card_reference>(m, "card_reference")
-        .def(nb::init<>())
-        .def_rw("card", &card_reference::card)
-        .def_rw("variant_key", &card_reference::variant_key)
+        .def_ro("card", &card_reference::card)
+        .def_ro("variant_key", &card_reference::variant_key)
         .def("to_canonical", &card_reference::to_canonical)
         .def_static(
             "parse", [](std::string_view text) { return unwrap(card_reference::parse(text)); },
             nb::arg("text")
         )
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
+        .def(
+            "__hash__",
+            [](card_reference const& self) { return std::hash<std::string>{}(self.to_canonical()); }
+        )
         .def(
             "__repr__", [](card_reference const& self)
             { return "<card_reference " + self.to_canonical() + ">"; }
@@ -294,6 +301,7 @@ NB_MODULE(_core, m)  // NOLINT
         .def_ro("b", &rgb8::b)
         .def_prop_ro("hex", &rgb8::to_hex)
         .def(nb::self == nb::self)  // NOLINT(misc-redundant-expression)
+        .def("__hash__", [](rgb8 const& self) { return std::hash<std::string>{}(self.to_hex()); })
         .def("__repr__", [](rgb8 const& self) { return std::format("rgb8('{}')", self.to_hex()); });
 
     static std::string const from_rgba_signature = std::format(
@@ -503,7 +511,11 @@ NB_MODULE(_core, m)  // NOLINT
 
     nb::class_<card>(m, "card")
         .def(nb::init<>())
-        .def_rw("id", &card::id)
+        // A copy, so that assigning to it leaves an id already used as a key alone
+        .def_prop_rw(
+            "id", [](card const& self) { return self.id; },
+            [](card& self, card_id const& id) { self.id = id; }
+        )
         .def_rw("display_name", &card::display_name)
         .def_rw("declared", &card::declared)
         .def_rw("display_suit", &card::display_suit)

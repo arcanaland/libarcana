@@ -164,7 +164,7 @@ struct group_id
 {
     group_family family = group_family::all;
 
-    // Empty for all, and the whole qualified identifier for identified
+    // Empty for all
     std::string member;
 
     // e.g. "all", "suits.cups", "custom.lunar" or the qualified identifier
@@ -173,7 +173,7 @@ struct group_id
     friend bool operator==(group_id const&, group_id const&) = default;
 };
 
-// One string, or a list of them
+// a string or a list of them
 using text_value = std::variant<std::string, std::vector<std::string>>;
 
 struct passage
@@ -262,7 +262,7 @@ struct group_entry
     friend bool operator==(group_entry const&, group_entry const&) = default;
 };
 
-// A loaded commentary, as its file declares it
+// A loaded commentary file
 class commentary
 {
   public:
