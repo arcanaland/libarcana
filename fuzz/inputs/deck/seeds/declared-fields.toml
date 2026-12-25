@@ -1,0 +1,70 @@
+# Declares basically every field
+[deck]
+schema_version = "2.0"
+name = "Cups Marseille Tarot"
+version = "1.0"
+identifier = "example.cups/deck/cups-marseille-tarot"
+creator = "Courts & Cups"
+artist = "Queenie Cups"
+packager = "Knightley Cups <knight@cups.example>"
+icon = "icon.png"
+pips = "emblematic"
+card_size_mm = [70, 120.5]
+default_language = "en"
+metadata_language = "en"
+artwork_language = ["fr"]
+rights_status = "http://rightsstatements.org/vocab/InC/1.0/"
+product_ids = { isbn = "9780000000002", publisher_sku = "CUPS-1", house = "7" }
+content_rating = { "oars-1.1" = { artwork_complete = true, violence_fantasy = "mild", sex_nudity = "moderate", other = "x" }, "house" = { mood = "gloomy" } }
+
+[deck.origin]
+iptc-dst = "digitalCreation"
+
+[strings]
+source = "booklet"
+license = "CC0-1.0"
+license_files = ["LICENSE"]
+copyright = "2026 Courts & Cups"
+attribution = "Paige Cups"
+
+[minor_arcana]
+name_template = "{rank} of {suit}"
+
+[suits.cups]
+name = "Cups!!!"
+name_template = "{rank} de {suit}"
+
+[ranks]
+page = "Valet"
+
+[cards."major_arcana.00"]
+unnumbered = true
+inscription = "LE MAT"
+artwork_language = ["fr"]
+
+[cards."major_arcana.13"]
+unnamed = true
+supplied_name = { text = "Death", lang = "en", source = "booklet" }
+inscription = ["XIII", ""]
+content_rating = { "oars-1.1" = { violence_fantasy = "intense" } }
+
+[cards."major_arcana.06:two_women"]
+alt_text = "Two women."
+image = "h1200/major_arcana/06.two_women.png"
+
+[card_backs]
+default = "classic"
+
+[card_backs.designs.classic]
+name = "Classic"
+image = "card_backs/classic.png"
+description = "A plain back."
+alt_text = "A cup."
+reversible = true
+inscription = "CUPS"
+artwork_language = ["zxx"]
+content_rating = { "oars-1.1" = { drugs_alcohol = "mild" } }
+origin = { iptc-dst = "digitalCreation" }
+
+[card_backs.designs.plain]
+image = "card_backs/plain.svg"
