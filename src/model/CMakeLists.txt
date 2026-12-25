@@ -17,4 +17,4 @@ arcana_add_internal_library(
         image_selection.cpp
 )
 
-arcana_link_internal(arcana-model PUBLIC arcana-color PRIVATE arcana-identifiers arcana-text)
+arcana_link_internal(arcana-model PUBLIC arcana-color PRIVATE arcana-identifiers arcana-lookup arcana-text)

@@ -10,6 +10,7 @@
 #include <arcana/loader.hpp>
 #include <arcana/paths.hpp>
 
+#include <lookup.hpp>
 #include <manifest.hpp>
 #include <summary.hpp>
 #include <utf8_path.hpp>
@@ -169,12 +170,7 @@ std::span<std::string const> deck_library::languages() const noexcept
 
 std::optional<deck_summary> deck_library::find(std::string_view directory_name) const
 {
-    auto const found =
-        std::ranges::find(state_->decks, directory_name, &deck_summary::directory_name);
-    if (found == state_->decks.end())
-        return std::nullopt;
-
-    return *found;
+    return find_by(state_->decks, directory_name, &deck_summary::directory_name);
 }
 
 std::vector<deck_summary> deck_library::find_all_by_identifier(std::string_view identifier) const

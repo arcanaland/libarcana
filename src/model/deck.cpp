@@ -5,6 +5,7 @@
 
 #include <deck_state.hpp>
 #include <image_selection.hpp>
+#include <lookup.hpp>
 #include <text.hpp>
 
 #include <algorithm>
@@ -151,11 +152,7 @@ std::optional<std::string> detail::deck_state::exclusion_reason(std::string_view
 
 std::optional<card> detail::deck_state::find_card(card_id const& id) const
 {
-    auto const it = std::ranges::find(cards, id, &card::id);
-    if (it == cards.end())
-        return std::nullopt;
-
-    return *it;
+    return find_by(cards, id, &card::id);
 }
 
 std::vector<card> detail::deck_state::cards_of_kind(arcana_kind kind) const
@@ -189,11 +186,8 @@ std::optional<card> detail::deck_state::random_card(std::uint64_t seed) const
 std::optional<card_back_design> detail::deck_state::default_card_back_design() const
 {
     if (default_card_back)
-    {
-        auto const it = std::ranges::find(card_backs, *default_card_back, &card_back_design::id);
-        if (it != card_backs.end())
-            return *it;
-    }
+        if (auto design = find_by(card_backs, *default_card_back, &card_back_design::id))
+            return design;
 
     if (card_backs.size() == 1)
         return card_backs.front();

@@ -6,6 +6,7 @@ configure_file(${PROJECT_SOURCE_DIR}/include/arcana/version.hpp.in
                ${PROJECT_BINARY_DIR}/generated/include/arcana/version.hpp @ONLY)
 
 add_subdirectory(text)
+add_subdirectory(lookup)
 add_subdirectory(identifiers)
 add_subdirectory(imagesig)
 add_subdirectory(color)
@@ -79,6 +80,7 @@ arcana_link_internal(
         arcana-seating
         arcana-discovery
         arcana-text
+        arcana-lookup
         arcana-loader-core
         arcana-loader-v1
         arcana-loader-v2

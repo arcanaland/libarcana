@@ -10,4 +10,4 @@ arcana_add_internal_library(
     SOURCES commentary.cpp
 )
 
-arcana_link_internal(arcana-esoterica-model PUBLIC arcana-model)
+arcana_link_internal(arcana-esoterica-model PUBLIC arcana-model PRIVATE arcana-lookup)

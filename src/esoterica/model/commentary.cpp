@@ -4,8 +4,7 @@
 #include <arcana/esoterica/commentary.hpp>
 
 #include <commentary_impl.hpp>
-
-#include <algorithm>
+#include <lookup.hpp>
 
 namespace arcana::esoterica
 {
@@ -36,24 +35,11 @@ std::string_view family_name(group_family family) noexcept
     return {};
 }
 
-template <typename Entry, typename Id>
-std::optional<Entry> find_entry(std::vector<Entry> const& entries, Id const& id)
-{
-    auto const found = std::ranges::find(entries, id, &Entry::id);
-    if (found == entries.end())
-        return std::nullopt;
-
-    return *found;
-}
-
 }  // namespace
 
 std::string_view effective_language(commentary_metadata const& metadata) noexcept
 {
-    if (metadata.default_language)
-        return *metadata.default_language;
-
-    return "en";
+    return metadata.default_language ? std::string_view{*metadata.default_language} : "en";
 }
 
 std::string group_id::to_key() const
@@ -93,12 +79,12 @@ std::span<group_entry const> commentary::groups() const noexcept
 
 std::optional<card_entry> commentary::find_card(card_id const& id) const
 {
-    return find_entry(impl_->cards, id);
+    return find_by(impl_->cards, id, &card_entry::id);
 }
 
 std::optional<group_entry> commentary::find_group(group_id const& id) const
 {
-    return find_entry(impl_->groups, id);
+    return find_by(impl_->groups, id, &group_entry::id);
 }
 
 }  // namespace arcana::esoterica
