@@ -14,6 +14,12 @@ Release description
 ### Fixed
 -->
 
+## [Unreleased]
+
+### Added
+
+- New property `rule.applies_to`.
+
 ## [0.6.0] - 2026-12-21
 
 ### Added
