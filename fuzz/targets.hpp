@@ -8,8 +8,6 @@
 #include <span>
 #include <string_view>
 
-// Each target takes one input and aborts where a property does not hold. Never
-// assert: the build sets NDEBUG.
 namespace arcana::fuzz
 {
 
@@ -38,5 +36,11 @@ inline constexpr auto targets = std::to_array<target>({
     {.name = "deck", .run = deck},
     {.name = "surrogate", .run = surrogate},
 });
+
+// The input as text, for a target whose entry point takes a string
+[[nodiscard]] inline std::string_view text_of(std::span<std::byte const> input) noexcept
+{
+    return {reinterpret_cast<char const*>(input.data()), input.size()};
+}
 
 }  // namespace arcana::fuzz

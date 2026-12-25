@@ -18,7 +18,7 @@
 namespace arcana::fuzz
 {
 
-// A per-process directory, in memory where the platform has /dev/shm
+// A per-process directory
 class scratch_dir
 {
   public:
@@ -66,7 +66,6 @@ class scratch_dir
         );
         out.close();
 
-        // A short write would look like a bug in the library
         if (!out)
             throw std::runtime_error{std::format("cannot write {}", file.string())};
 

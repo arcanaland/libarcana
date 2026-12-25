@@ -36,7 +36,6 @@ std::string target_of(fs::path const& input)
     return input.parent_path().parent_path().filename().string();
 }
 
-// Sized exactly, so that ASan sees a read past the end
 std::vector<std::byte> bytes_of(fs::path const& input)
 {
     std::vector<std::byte> bytes(fs::file_size(input));
@@ -71,7 +70,7 @@ TEST_CASE("every committed fuzz input replays", "[fuzz]")
             std::ranges::find(arcana::fuzz::targets, target_of(input), &arcana::fuzz::target::name);
         REQUIRE(target != arcana::fuzz::targets.end());
 
-        // A sanitizer report exits before Catch2 can say which input it was
+        // A sanitizer report exits before Catch2 can print which input it was
         std::fprintf(stderr, "replaying %s\n", input.c_str());
         target->run(bytes_of(input));
     }
