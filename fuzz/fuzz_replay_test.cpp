@@ -24,6 +24,8 @@ std::vector<fs::path> committed_inputs()
     std::vector<fs::path> inputs;
 
     std::ifstream list{FUZZ_INPUT_LIST};
+    REQUIRE(list);
+
     for (std::string line; std::getline(list, line);)
         inputs.emplace_back(line);
 
