@@ -7,6 +7,7 @@
 
 #include <fstream>
 #include <sstream>
+#include <system_error>
 #include <utility>
 
 namespace arcana::detail
@@ -26,6 +27,11 @@ std::unexpected<toml_file_error> unreadable(std::string description)
 
 std::expected<toml::table, toml_file_error> parse_toml_file(std::filesystem::path const& path)
 {
+    // Opening a directory succeeds on Linux, and reads as an empty file
+    std::error_code ec;
+    if (std::filesystem::is_directory(path, ec))
+        return unreadable("is a directory, not a file");
+
     std::ifstream file{path, std::ios::binary};
     if (!file)
         return unreadable("File could not be opened for reading");

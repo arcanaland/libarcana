@@ -124,26 +124,21 @@ std::vector<deck_relation> read_relations(toml::node_view<toml::node const> cons
 
     std::vector<deck_relation> related;
 
-    auto const* const array = node.as_array();
-    if (array == nullptr)
-        return related;
+    for_each_table(
+        node.as_array(),
+        [&related](toml::table const& entry)
+        {
+            auto rel_name = get_string_or(entry["rel"]);
+            auto const rel = from_token(known, rel_name, deck_rel::other);
 
-    for (auto const& element : *array)
-    {
-        auto const* const entry = element.as_table();
-        if (entry == nullptr)
-            continue;
-
-        auto rel_name = get_string_or((*entry)["rel"]);
-        auto const rel = from_token(known, rel_name, deck_rel::other);
-
-        related.push_back({
-            .rel = rel,
-            .rel_name = std::move(rel_name),
-            .target = get_string_or((*entry)["target"]),
-            .title = get_string((*entry)["title"]),
-        });
-    }
+            related.push_back({
+                .rel = rel,
+                .rel_name = std::move(rel_name),
+                .target = get_string_or(entry["target"]),
+                .title = get_string(entry["title"]),
+            });
+        }
+    );
 
     return related;
 }
@@ -161,26 +156,21 @@ std::vector<deck_link> read_links(toml::node_view<toml::node const> const& node)
 
     std::vector<deck_link> links;
 
-    auto const* const array = node.as_array();
-    if (array == nullptr)
-        return links;
+    for_each_table(
+        node.as_array(),
+        [&links](toml::table const& entry)
+        {
+            auto rel_name = get_string_or(entry["rel"]);
+            auto const rel = from_token(known, rel_name, link_rel::other);
 
-    for (auto const& element : *array)
-    {
-        auto const* const entry = element.as_table();
-        if (entry == nullptr)
-            continue;
-
-        auto rel_name = get_string_or((*entry)["rel"]);
-        auto const rel = from_token(known, rel_name, link_rel::other);
-
-        links.push_back({
-            .rel = rel,
-            .rel_name = std::move(rel_name),
-            .url = get_string_or((*entry)["url"]),
-            .title = get_string((*entry)["title"]),
-        });
-    }
+            links.push_back({
+                .rel = rel,
+                .rel_name = std::move(rel_name),
+                .url = get_string_or(entry["url"]),
+                .title = get_string(entry["title"]),
+            });
+        }
+    );
 
     return links;
 }

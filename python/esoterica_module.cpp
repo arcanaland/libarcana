@@ -124,7 +124,7 @@ void bind_metadata(nb::module_& m)
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
 }
 
-// The items by key, in document order, in a dict that refuses writes
+// The items by key in a read-only dict
 template <typename T, typename Value>
 nb::object mapping_of(std::vector<T> const& items, Value const& value)
 {
@@ -185,8 +185,10 @@ void bind_mapping_view(nb::module_& m, char const* name)
             [](View const& self)
             {
                 nb::list keys;
+
                 for (auto const& entry : self.entries())
                     keys.append(nb::cast(entry.id, nb::rv_policy::copy));
+
                 return nb::iter(keys);
             }
         )

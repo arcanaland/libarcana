@@ -34,6 +34,7 @@ namespace detail
 namespace
 {
 
+using arcana::detail::for_each_table;
 using arcana::detail::from_token;
 using arcana::detail::get_string;
 using arcana::detail::get_string_array;
@@ -213,28 +214,25 @@ commentary_type type_from(std::optional<std::string> const& name)
 std::vector<commentary_relation> read_related(toml::array const* rows)
 {
     std::vector<commentary_relation> related;
-    if (rows == nullptr)
-        return related;
 
-    for (auto const& row : *rows)
-    {
-        auto const* table = row.as_table();
-        if (table == nullptr)
-            continue;
+    for_each_table(
+        rows,
+        [&related](toml::table const& row)
+        {
+            auto rel = get_string(row["rel"]);
+            auto target = get_string(row["target"]);
+            if (!rel || !target)
+                return;
 
-        auto rel = get_string((*table)["rel"]);
-        auto target = get_string((*table)["target"]);
-        if (!rel || !target)
-            continue;
-
-        related.push_back({
-            .rel = from_token(commentary_rels, *rel, commentary_rel::other),
-            .rel_name = *rel,
-            .target = *std::move(target),
-            .title = get_string((*table)["title"]),
-            .key = get_string((*table)["key"]),
-        });
-    }
+            related.push_back({
+                .rel = from_token(commentary_rels, *rel, commentary_rel::other),
+                .rel_name = *rel,
+                .target = *std::move(target),
+                .title = get_string(row["title"]),
+                .key = get_string(row["key"]),
+            });
+        }
+    );
 
     return related;
 }
@@ -568,12 +566,6 @@ std::expected<commentary, read_problem> read_commentary(std::filesystem::path co
     if (status.type() == std::filesystem::file_type::not_found)
         return failure(read_failure::unreadable, error_code::not_found, file, "no such file");
 
-    // Opening a directory succeeds on Linux, and reads as an empty file
-    if (std::filesystem::is_directory(status))
-        return failure(
-            read_failure::unreadable, error_code::parse_error, file, "is a directory, not a file"
-        );
-
     auto parsed = arcana::detail::parse_toml_file(file);
     if (!parsed)
     {
@@ -603,7 +595,7 @@ std::expected<commentary, read_problem> read_commentary(std::filesystem::path co
     {
         return failure(
             read_failure::malformed_version, error_code::parse_error, file,
-            R"([meta].schema_version must be a string of two decimal integers, e.g. "1.0")"
+            R"([meta].schema_version must be a string of two decimal integers)"
         );
     }
 

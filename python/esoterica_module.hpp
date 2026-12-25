@@ -5,5 +5,4 @@
 
 #include <nanobind/nanobind.h>
 
-// Defines the `esoterica` submodule of `m`
 void bind_esoterica(nanobind::module_& m);

@@ -57,4 +57,16 @@ inline std::unordered_map<std::string, std::string> get_string_map(
     return result;
 }
 
+// Visits each table of an array in order, skipping any element that is not one
+template <typename Visit>
+void for_each_table(toml::array const* array, Visit visit)
+{
+    if (array == nullptr)
+        return;
+
+    for (auto const& element : *array)
+        if (auto const* table = element.as_table())
+            visit(*table);
+}
+
 }  // namespace arcana::detail

@@ -14,7 +14,7 @@ enum class sharing_terms : std::uint8_t
     unstated,
     full,
 
-    // Decks only. A commentary that says this reads as unstated
+    // Decks only.
     surrogate,
 
     none,

@@ -79,11 +79,14 @@ std::span<group_entry const> commentary::groups() const noexcept
 
 std::optional<card_entry> commentary::find_card(card_id const& id) const
 {
+    // TODO(future): benchmark whether this linear scan is good enough vs a
+    // dense map (fixed 78 entries + overflow) vs a sparse map
     return find_by(impl_->cards, id, &card_entry::id);
 }
 
 std::optional<group_entry> commentary::find_group(group_id const& id) const
 {
+    // this linear scan is probably fine since there shouldn't be too many groups
     return find_by(impl_->groups, id, &group_entry::id);
 }
 

@@ -10,7 +10,7 @@
 #include <expected>
 #include <utility>
 
-// Raises `type`, an exception class carrying `code` and `message`
+// Raises an exception class
 [[noreturn]] inline void raise_error(PyObject* type, arcana::error const& problem)
 {
     namespace nb = nanobind;

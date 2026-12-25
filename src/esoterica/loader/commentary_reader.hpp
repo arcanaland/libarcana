@@ -26,7 +26,7 @@ enum class read_failure : std::uint8_t
     unreadable,
     not_toml,
 
-    // TOML, but with no [meta].schema_version
+    // it's TOML but doesn't have a schema_version
     not_a_commentary,
 
     malformed_version,
