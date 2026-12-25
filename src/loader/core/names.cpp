@@ -19,6 +19,9 @@ namespace
 
 namespace fs = std::filesystem;
 
+constexpr std::string_view rank_placeholder = "{rank}";
+constexpr std::string_view suit_placeholder = "{suit}";
+
 // "pt_BR" and "pt-BR" both reduce to "pt". Empty when the tag carries no region.
 std::string_view base_language(std::string_view tag)
 {
@@ -105,9 +108,6 @@ std::optional<std::string> name_catalog::lookup(std::span<std::string_view const
 
 std::string compose_minor_name(std::string_view name_template, minor_parts const& parts)
 {
-    constexpr std::string_view rank_placeholder = "{rank}";
-    constexpr std::string_view suit_placeholder = "{suit}";
-
     std::string result;
     result.reserve(name_template.size());
 
@@ -131,6 +131,22 @@ std::string compose_minor_name(std::string_view name_template, minor_parts const
     }
 
     return result;
+}
+
+std::optional<std::string> compose_minor_name_from(
+    std::string_view name_template, layer_parts const& parts
+)
+{
+    if (!parts.rank && name_template.contains(rank_placeholder))
+        return std::nullopt;
+
+    if (!parts.suit && name_template.contains(suit_placeholder))
+        return std::nullopt;
+
+    return compose_minor_name(
+        name_template, {.rank = parts.rank ? std::string_view{*parts.rank} : std::string_view{},
+                        .suit = parts.suit ? std::string_view{*parts.suit} : std::string_view{}}
+    );
 }
 
 }  // namespace arcana::detail

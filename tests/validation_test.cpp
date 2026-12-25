@@ -292,7 +292,7 @@ constexpr std::array<std::string_view, 6> deferred{
 };
 
 // This should be zero when we're done
-constexpr std::array<std::string_view, 69> not_yet_covered{
+constexpr std::array<std::string_view, 71> not_yet_covered{
     "artwork-rating-exceeds-deck",
     "backslash-in-path",
     "bad-card-size-mm",
@@ -331,6 +331,7 @@ constexpr std::array<std::string_view, 69> not_yet_covered{
     "missing-license-file",
     "missing-license-text",
     "missing-packager",
+    "name-table-from-later-version",
     "no-rights-statement",
     "non-canonical-language-tag",
     "non-utf8-name-file",
@@ -341,6 +342,7 @@ constexpr std::array<std::string_view, 69> not_yet_covered{
     "partial-alt-text-in-facet",
     "redistribution-contradicts-rights-status",
     "redistribution-narrower-than-license",
+    "skipped-name-template",
     "surrogate-deck-redistribution-full",
     "surrogate-deck-unlinked",
     "surrogate-deck-without-buy-link",

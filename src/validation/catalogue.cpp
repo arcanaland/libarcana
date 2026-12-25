@@ -900,6 +900,19 @@ constexpr std::array catalogue{
         .experimental = false,
     },
     rule{
+        .code = "name-table-from-later-version",
+        .default_level = severity::warning,
+        .area = "names",
+        .needs = phase::filesystem,
+        .cites = {v2("72-language-resolution")},
+        .in_rules_table = true,
+        .explanation = "A name file has a table this version of the specification does not define, "
+                       "and the deck declares a later minor version that may define it. "
+                       "Applications ignore the table.",
+        .applies_to = {.min = 2, .max = 2},
+        .experimental = false,
+    },
+    rule{
         .code = "no-rights-statement",
         .default_level = severity::warning,
         .area = "deck",
@@ -1103,6 +1116,19 @@ constexpr std::array catalogue{
             "A key the deck coined is one of the reserved canonical names: major_arcana, "
             "minor_arcana, the four canonical suits, or the fourteen canonical ranks.",
         .applies_to = {.min = 1, .max = 2},
+        .experimental = false,
+    },
+    rule{
+        .code = "skipped-name-template",
+        .default_level = severity::warning,
+        .area = "names",
+        .needs = phase::filesystem,
+        .cites = {v2("731-minor-arcana-name-composition")},
+        .in_rules_table = true,
+        .explanation = "Every name template declared for this card is skipped, because the file "
+                       "declaring it does not name the card's rank or suit. Applications compose "
+                       "the name from their own words instead.",
+        .applies_to = {.min = 2, .max = 2},
         .experimental = false,
     },
     rule{

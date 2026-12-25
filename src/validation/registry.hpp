@@ -129,6 +129,7 @@ inline constexpr std::array checks{
     check_entry{.code = "missing-packager", .run = pending},
     check_entry{.code = "missing-required-field", .run = check_missing_required_field},
     check_entry{.code = "missing-variant-image", .run = check_missing_variant_image},
+    check_entry{.code = "name-table-from-later-version", .run = pending},
     check_entry{.code = "no-rights-statement", .run = pending},
     check_entry{.code = "non-canonical-card-reference", .run = check_non_canonical_card_reference},
     check_entry{.code = "non-canonical-language-tag", .run = pending},
@@ -146,6 +147,7 @@ inline constexpr std::array checks{
     check_entry{.code = "redistribution-narrower-than-license", .run = pending},
     check_entry{.code = "related-self", .run = check_related_self},
     check_entry{.code = "reserved-custom-name", .run = check_reserved_custom_name},
+    check_entry{.code = "skipped-name-template", .run = pending},
     check_entry{.code = "stem-case-collision", .run = check_stem_case_collision},
     check_entry{.code = "surrogate-deck-redistribution-full", .run = pending},
     check_entry{.code = "surrogate-deck-unlinked", .run = pending},
@@ -198,7 +200,7 @@ inline constexpr std::array checks{
     return count;
 }
 
-static_assert(pending_checks() == 69, "work landed without the checks it required");
+static_assert(pending_checks() == 71, "work landed without the checks it required");
 
 static_assert(deferred_checks() == 6, "six punted checks");
 

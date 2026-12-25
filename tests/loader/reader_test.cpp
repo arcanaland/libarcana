@@ -1286,6 +1286,7 @@ ace = "The Ace of Cups"
 stars = "Étoiles"
 
 [name.rank]
+ace = "As"
 knight = "Warrior"
 
 [name.card_back]
@@ -1315,11 +1316,13 @@ classic = "Classic Back"
 
     SECTION("the template composes the minors the file does not name")
     {
-        // provisional: the file names no `wands`, and rc.1 is silent on a name
-        // the template's layer does not give, so the fallback fills it
-        CHECK(card_at(deck, "minor_arcana.wands.ace").display_name == "Ace des Wands");
-        CHECK(card_at(deck, "minor_arcana.swords.knight").display_name == "Warrior des Swords");
-        CHECK(card_at(deck, "minor_arcana.stars.ace").display_name == "Ace des Étoiles");
+        CHECK(card_at(deck, "minor_arcana.stars.ace").display_name == "As des Étoiles");
+    }
+
+    SECTION("a template is skipped where the file names only the rank")
+    {
+        CHECK(card_at(deck, "minor_arcana.wands.ace").display_name == "Ace of Wands");
+        CHECK(card_at(deck, "minor_arcana.swords.knight").display_name == "Knight of Swords");
     }
 
     SECTION("alt text comes from its own facet")
@@ -1335,6 +1338,12 @@ TEST_CASE("a name template leaves undefined placeholders alone", "[loader][v2][n
     dir.write("names/en.toml", R"(
 [name.card.minor_arcana]
 name_template = "{rank} of {suit} {unknown}"
+
+[name.suit]
+cups = "Cups"
+
+[name.rank]
+two = "Two"
 )");
 
     auto const deck = load(dir);
@@ -1599,17 +1608,47 @@ cups = "Cups"
         auto const deck = load(dir);
         auto const& page = card_at(deck, "minor_arcana.cups.page");
 
-        // rc.1 breaks display_name == template(display_rank, display_suit) on
+        // The spec breaks display_name == template(display_rank, display_suit) on
         // purpose: the manifest's template joins the manifest's words, while
         // the suit's own display name comes from the name file
         CHECK(page.display_name == "Valet de Coupe");
         CHECK(page.display_suit == "Cups");
     }
 
-    SECTION("provisional: a manifest template meets a rank the manifest does not name")
+    SECTION("a skipped name-file template falls through to the manifest's")
     {
-        // rc.1 is silent on a name the template's layer does not give: the
-        // fallback, not the name file's word
+        auto dir = make_deck(manifest);
+        dir.write("names/en.toml", R"(
+[name.card.minor_arcana]
+name_template = "{rank} of the {suit}"
+
+[name.suit]
+cups = "Cups"
+)");
+
+        CHECK(card_at(load(dir), "minor_arcana.cups.page").display_name == "Valet de Coupe");
+    }
+
+    SECTION("a skipped per-suit template falls through to the file's general one")
+    {
+        auto dir = make_deck(manifest);
+        dir.write("names/en.toml", R"(
+[name.card.minor_arcana]
+name_template = "A card of {suit}"
+
+[name.card.minor_arcana.cups]
+name_template = "{suit}: {rank}"
+
+[name.suit]
+cups = "Cups"
+)");
+
+        // a template needs only the names it uses
+        CHECK(card_at(load(dir), "minor_arcana.cups.page").display_name == "A card of Cups");
+    }
+
+    SECTION("with every template skipped, none of the deck's words are used")
+    {
         auto dir = make_deck(manifest);
         dir.write("names/en.toml", R"(
 [name.rank]
@@ -1618,7 +1657,8 @@ two = "Deuce"
 
         auto const deck = load(dir);
 
-        CHECK(card_at(deck, "minor_arcana.wands.two").display_name == "Two de Baton");
+        CHECK(card_at(deck, "minor_arcana.wands.two").display_name == "Two of Wands");
+        CHECK(card_at(deck, "minor_arcana.swords.two").display_name == "Two of Swords");
     }
 
     SECTION("a [cards] name beats every template")
@@ -1958,7 +1998,7 @@ classic = "A blue lattice."
     }
 }
 
-TEST_CASE("card names resolve by rc.1's chain", "[loader][v2][names]")
+TEST_CASE("card names resolve by the spec's chain", "[loader][v2][names]")
 {
     // DECK.md#73-display-name-resolution
 
@@ -2090,7 +2130,7 @@ supplied_name = { text = "Le Pendu" }
     }
 }
 
-TEST_CASE("variant names resolve by rc.1's chain", "[loader][v2][names][variants]")
+TEST_CASE("variant names resolve by the spec's chain", "[loader][v2][names][variants]")
 {
     auto const lovers_with = [](std::string_view manifest, std::string_view names = "")
     {

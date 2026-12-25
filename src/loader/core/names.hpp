@@ -66,4 +66,16 @@ struct minor_parts
     std::string_view name_template, minor_parts const& parts
 );
 
+// The rank and suit names one layer supplies
+struct layer_parts
+{
+    std::optional<std::string> rank;
+    std::optional<std::string> suit;
+};
+
+// Substitutes {rank} and {suit} in a template from a single layer
+[[nodiscard]] std::optional<std::string> compose_minor_name_from(
+    std::string_view name_template, layer_parts const& parts
+);
+
 }  // namespace arcana::detail

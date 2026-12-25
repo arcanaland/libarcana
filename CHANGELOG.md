@@ -20,8 +20,13 @@ Release description
 
 - Added new property `rule.applies_to` to determine which spec versions a validation rule applies to.
 
+### Changed
+
+- The tarot deck component now targets spec v2.0 RC2.
+
 ### Fixed
 
+- A name template no-longer allows for mismatching languages.
 - Fixed potential crashes with malformed TOML files.
 
 ## [0.6.0] - 2026-12-21

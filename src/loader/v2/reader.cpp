@@ -362,20 +362,6 @@ std::vector<origin_term> inherit_origin(
     return declared;
 }
 
-// Where a minor arcana name template was found
-enum class template_layer : std::uint8_t
-{
-    name_file,
-    manifest,
-    built_in,
-};
-
-struct minor_template
-{
-    std::string text;
-    template_layer layer = template_layer::built_in;
-};
-
 // What a [cards."<ref>"] entry supplies.
 struct card_annotation
 {
@@ -466,10 +452,8 @@ class reader
     void resolve_card_names();
     void resolve_back_names();
     void name_major(card& c);
-    [[nodiscard]] minor_template template_for(std::string const& suit_key) const;
-    [[nodiscard]] std::pair<std::string, std::string> layer_names(
-        card const& c, template_layer layer
-    ) const;
+    [[nodiscard]] layer_parts name_file_parts(card const& c) const;
+    [[nodiscard]] layer_parts manifest_parts(card const& c) const;
     [[nodiscard]] std::string composed_name(card const& c) const;
     void name_minor(card& c);
 
@@ -1155,79 +1139,71 @@ void reader::name_major(card& c)
         c.alt_text = *alt;
 }
 
-// Resolve the correct name template for minor arcana
-minor_template reader::template_for(std::string const& suit_key) const
+// The rank and suit names the name file gives a card
+layer_parts reader::name_file_parts(card const& c) const
 {
-    if (auto found = from_names({"name", "card", "minor_arcana", suit_key, "name_template"}))
-        return {.text = *std::move(found), .layer = template_layer::name_file};
-
-    if (auto found = from_names({"name", "card", "minor_arcana", "name_template"}))
-        return {.text = *std::move(found), .layer = template_layer::name_file};
-
-    if (auto const info = std::ranges::find(deck_.suits, suit_key, &suit_info::key);
-        info != deck_.suits.end())
-        if (auto const& declared = info->declared.name_template)
-            return {.text = *declared, .layer = template_layer::manifest};
-
-    if (auto const& declared = deck_.minor_arcana_name_template)
-        return {.text = *declared, .layer = template_layer::manifest};
-
-    return {.text = std::string{default_minor_name_template}, .layer = template_layer::built_in};
+    return {
+        .rank = from_names({"name", "rank", rank_key(c.id)}),
+        .suit = from_names({"name", "suit", suit_key(c.id)}),
+    };
 }
 
-// {rank} or {suit} when it doesn't exist in the same layer as the template
-//
-// Provisional: rc.1 says a template composes with names from its own layer and
-// is silent on a name that layer does not give. This takes the fallback.
-std::string name_outside_layer(std::string_view key)
+// The rank and suit names the manifest gives a card
+layer_parts reader::manifest_parts(card const& c) const
 {
-    return fallback_name(key);
+    auto const rank = std::ranges::find(deck_.ranks, rank_key(c.id), &rank_info::key);
+    auto const suit = std::ranges::find(deck_.suits, suit_key(c.id), &suit_info::key);
+
+    return {
+        .rank = rank == deck_.ranks.end() ? std::nullopt : rank->declared.name,
+        .suit = suit == deck_.suits.end() ? std::nullopt : suit->declared.name,
+    };
 }
 
-// The rank/suit names for a template from a specific layer
-std::pair<std::string, std::string> reader::layer_names(card const& c, template_layer layer) const
-{
-    auto const base = rank_key(c.id);
-    auto const card_suit_key = suit_key(c.id);
-
-    switch (layer)
-    {
-        case template_layer::name_file:
-            return {
-                from_names({"name", "rank", base}).value_or(name_outside_layer(base)),
-                from_names({"name", "suit", card_suit_key})
-                    .value_or(name_outside_layer(card_suit_key)),
-            };
-
-        case template_layer::manifest:
-        {
-            auto const rank = std::ranges::find(deck_.ranks, base, &rank_info::key);
-            auto const suit = std::ranges::find(deck_.suits, card_suit_key, &suit_info::key);
-
-            auto rank_name = rank == deck_.ranks.end() ? std::nullopt : rank->declared.name;
-            auto suit_name = suit == deck_.suits.end() ? std::nullopt : suit->declared.name;
-
-            return {
-                std::move(rank_name).value_or(name_outside_layer(base)),
-                std::move(suit_name).value_or(name_outside_layer(card_suit_key)),
-            };
-        }
-
-        case template_layer::built_in:
-            // The default composes with whichever layer supplied the names
-            return {c.display_rank, c.display_suit};
-    }
-
-    std::unreachable();
-}
-
-// Name composed from a single layer
+// A minor arcanum's name from the first template whose own layer can fill it
+// (DECK.md#731-minor-arcana-name-composition)
 std::string reader::composed_name(card const& c) const
 {
-    auto const name_template = template_for(suit_key(c.id));
-    auto const [rank_name, suit_name] = layer_names(c, name_template.layer);
+    auto const card_suit_key = suit_key(c.id);
+    auto const suit = std::ranges::find(deck_.suits, card_suit_key, &suit_info::key);
 
-    return compose_minor_name(name_template.text, {.rank = rank_name, .suit = suit_name});
+    auto const file_parts = name_file_parts(c);
+    auto const deck_parts = manifest_parts(c);
+
+    std::array const templates{
+        std::pair{
+            from_names({"name", "card", "minor_arcana", card_suit_key, "name_template"}),
+            &file_parts
+        },
+        std::pair{from_names({"name", "card", "minor_arcana", "name_template"}), &file_parts},
+        std::pair{
+            suit == deck_.suits.end() ? std::nullopt : suit->declared.name_template, &deck_parts
+        },
+        std::pair{deck_.minor_arcana_name_template, &deck_parts},
+    };
+
+    bool any_declared = false;
+    for (auto const& [text, parts] : templates)
+    {
+        if (!text)
+            continue;
+
+        any_declared = true;
+        if (auto named = compose_minor_name_from(*text, *parts))
+            return *std::move(named);
+    }
+
+    // Every template was skipped, so none of the deck's words are used: they
+    // would mix languages
+    if (any_declared)
+        return compose_minor_name(
+            default_minor_name_template,
+            {.rank = fallback_name(rank_key(c.id)), .suit = fallback_name(card_suit_key)}
+        );
+
+    return compose_minor_name(
+        default_minor_name_template, {.rank = c.display_rank, .suit = c.display_suit}
+    );
 }
 
 void reader::name_minor(card& c)

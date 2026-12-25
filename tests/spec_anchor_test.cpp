@@ -184,7 +184,7 @@ TEST_CASE("the pins are majors one and two, ascending, agreeing with spec_revisi
     }
 }
 
-// v1's tag is lightweight and v2's revision is untagged.
+// v1's tag is lightweight and v2's is annotated.
 TEST_CASE("each pin's label is the tag the fetched revision carries", "[spec]")
 {
     if (std::string_view{SPECIFICATION_V1_FILE}.empty())
@@ -197,7 +197,7 @@ TEST_CASE("each pin's label is the tag the fetched revision carries", "[spec]")
     CHECK(pins[1].label == SPECIFICATION_V2_LABEL);
 
     CHECK(pins[0].label == "v1.0");
-    CHECK(pins[1].label.empty());
+    CHECK(pins[1].label == "v2.0-rc.2");
 }
 
 // Prevent stale spec refs to appear in the code
