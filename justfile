@@ -10,6 +10,7 @@ mod release 'release/mod.just'
 stage := build_dir / "stage"
 graph_dir := build_dir / "graph"
 staged_prefix := stage + prefix
+sanitize_build_dir := build_root / "sanitize"
 
 default:
     @just --list
@@ -41,6 +42,19 @@ build: configure
 [script]
 test: build
     ctest --preset {{preset}} --output-on-failure --verbose
+
+# Run the test suite under ASan and UBSan.
+[group('test')]
+[script]
+test-sanitize: configure
+    cmake -S . -B {{sanitize_build_dir}} -G Ninja \
+        -DCMAKE_TOOLCHAIN_FILE="$PWD/{{build_dir}}/generators/conan_toolchain.cmake" \
+        -DCMAKE_BUILD_TYPE={{build_type}} \
+        -DARCANA_SANITIZE={{sanitizers}} \
+        -DARCANA_INSTALL=OFF \
+        -DARCANA_BUILD_BENCH=OFF
+    cmake --build {{sanitize_build_dir}}
+    ctest --test-dir {{sanitize_build_dir}} --output-on-failure -j "$(nproc)"
 
 # Run the ctest cases matching a regex, e.g. `just test-match 'ids'`.
 [group('test')]

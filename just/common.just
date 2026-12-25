@@ -10,6 +10,7 @@ build_type := "RelWithDebInfo"
 build_dir := build_root / build_type
 preset := "conan-" + lowercase(build_type)
 prefix := "/usr/local"
+sanitizers := "address,undefined"
 
 export LIBARCANA_IMAGE := image
 

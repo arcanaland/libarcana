@@ -79,6 +79,68 @@ jobs:
       - name: Build and import the wheel
         run: just python wheel
 
+  sanitize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: extractions/setup-just@v2
+
+      - name: Create conan volume
+        run: podman volume create libarcana-conan
+
+      - name: Cache conan store
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CONAN_VOLUME_PATH }}
+          key: conan-${{ hashFiles('conan.lock') }}
+          restore-keys: |
+            conan-
+
+      - name: Build image
+        run: just build-image
+
+      - name: Test under ASan and UBSan
+        run: just test-sanitize
+
+      - name: Upload ctest output on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-output-sanitize
+          path: build/sanitize/Testing/
+
+  python-sanitize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: extractions/setup-just@v2
+
+      - name: Create conan volume
+        run: podman volume create libarcana-conan
+
+      - name: Cache conan store
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CONAN_VOLUME_PATH }}
+          key: conan-${{ hashFiles('conan.lock') }}
+          restore-keys: |
+            conan-
+
+      - name: Build image
+        run: just build-image
+
+      - name: Test the Python binding under ASan and UBSan
+        run: just python test-sanitize
+
+      - name: Upload ctest output on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-output-python-sanitize
+          path: build/python-sanitize/Testing/
+
   manylinux-wheel:
     name: Build the manylinux wheel
     runs-on: ubuntu-latest

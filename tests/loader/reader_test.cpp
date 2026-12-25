@@ -170,7 +170,7 @@ published_date = "1760"
 
     SECTION("an absent key is unstated or empty")
     {
-        auto const& metadata = load(make_deck()).metadata();
+        auto const metadata = load(make_deck()).metadata();
         CHECK(metadata.pips == pip_style::unstated);
         CHECK(metadata.redistribution == sharing_terms::unstated);
         CHECK(metadata.derivation == sharing_terms::unstated);
@@ -1756,7 +1756,8 @@ alt_text = "Le Mat walks."
 00 = "The Fool walks."
 )");
 
-        auto const& fool = card_at(load(dir), "major_arcana.00");
+        auto const deck = load(dir);
+        auto const& fool = card_at(deck, "major_arcana.00");
         CHECK(fool.alt_text == "The Fool walks.");
         CHECK(fool.declared.alt_text == "Le Mat walks.");
     }

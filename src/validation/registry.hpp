@@ -28,22 +28,30 @@
 namespace arcana::validation
 {
 
-void no_check(check_context const& ctx);
+// A check function, or the reason there is none.
+struct check_body
+{
+    rule_state state;
+    check_fn fn = nullptr;
+
+    constexpr check_body(check_fn f) : state(rule_state::checked), fn(f) {}
+    constexpr explicit check_body(rule_state s) : state(s) {}
+};
 
 // We are punting on the following for now:
 // - `aspect-ratio-mismatch` needs an image decoder
 // - `duplicate-deck-identifier` waiting for library phase
 // - the four `container` codes: a container is a zip a validator is handed before any
 //   deck exists, which `validate(deck const&)` cannot be given (DECK.md#24-deck-containers)
-constexpr check_fn deferred = no_check;
+constexpr check_body deferred{rule_state::deferred};
 
 // No check written yet.
-constexpr check_fn pending = nullptr;
+constexpr check_body pending{rule_state::pending};
 
 struct check_entry
 {
     std::string_view code;
-    check_fn run;
+    check_body run;
 };
 
 inline constexpr std::array checks{
@@ -173,7 +181,7 @@ inline constexpr std::array checks{
 {
     std::size_t count = 0;
     for (auto const& entry : checks)
-        if (entry.run == pending)
+        if (entry.run.state == rule_state::pending)
             ++count;
 
     return count;
@@ -184,7 +192,7 @@ inline constexpr std::array checks{
 {
     std::size_t count = 0;
     for (auto const& entry : checks)
-        if (entry.run == deferred)
+        if (entry.run.state == rule_state::deferred)
             ++count;
 
     return count;
@@ -193,10 +201,6 @@ inline constexpr std::array checks{
 static_assert(pending_checks() == 69, "work landed without the checks it required");
 
 static_assert(deferred_checks() == 6, "six punted checks");
-
-static_assert(
-    pending_checks() + deferred_checks() <= checks.size(), "the two sentinels must not overlap"
-);
 
 // Run every check whose rule applies, appending to `out` in catalogue order.
 void run_all(

@@ -21,8 +21,6 @@
 namespace arcana::validation
 {
 
-void no_check(check_context const& /*ctx*/) {}
-
 void run_all(
     deck const& d, std::uint8_t major, std::span<deck_file const> files,
     std::vector<diagnostic>& out
@@ -49,13 +47,13 @@ void run_all(
         if (!r.applies_to.contains(major))
             continue;
 
-        if (checks[i].run == pending)
+        if (checks[i].run.state != rule_state::checked)
             continue;
 
         check_context const ctx{
             .d = d, .files = files, .doc = doc, .facts = facts, .r = r, .out = out
         };
-        checks[i].run(ctx);
+        checks[i].run.fn(ctx);
     }
 }
 

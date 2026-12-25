@@ -65,12 +65,16 @@ if(ARCANA_INSTALL_PYTHON_MODULE)
 endif()
 
 if(ARCANA_BUILD_TESTS)
+    # Empty unless ARCANA_SANITIZE is set
+    nanobind_sanitizer_preload_env(arcana_python_preload arcana-python)
+
     add_test(
         NAME python_smoke
         COMMAND
             ${CMAKE_COMMAND} -E env
                 PYTHONPATH=${arcana_python_root}
                 ARCANA_FIXTURES_DIR=${PROJECT_SOURCE_DIR}/tests/fixtures
+                ${arcana_python_preload}
             ${Python_EXECUTABLE} -m pytest -q ${CMAKE_CURRENT_SOURCE_DIR}/tests
       )
 
