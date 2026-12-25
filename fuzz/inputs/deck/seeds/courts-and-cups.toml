@@ -1,0 +1,13 @@
+[deck]
+schema_version = "2.0"
+name = "Cups Tarot"
+version = "1.0"
+identifier = "example.cups/deck/cups-tarot"
+artist = "Queenie Cups"
+
+[suits.cups]
+ranks = ["ace", "two", "three", "four", "five", "six", "seven", "eight",
+         "nine", "ten", "princess", "page", "knight", "queen", "king"]
+
+[cards."minor_arcana.cups.princess"]
+name = "Princess of Cups"

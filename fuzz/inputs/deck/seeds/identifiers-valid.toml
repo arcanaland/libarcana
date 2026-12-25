@@ -1,0 +1,33 @@
+[deck]
+schema_version = "2.0"
+name = "Good Identifiers"
+version = "1.0"
+identifier = "org.example/deck/good-identifiers"
+related = [
+  { rel = "surrogate_for", target = "example.standard/deck/standard-tarot" },
+]
+
+[app."org.example.viewer"]
+bleed = true
+
+[cards."major_arcana.00"]
+number = "0"
+
+[suits.cups]
+ranks = ["ace", "two"]
+
+[suits.stars]
+name = "Stars"
+ranks = ["ace", "knave"]
+
+[card_backs.designs.classic]
+name = "Classic"
+
+[cards."major_arcana.06"]
+default_variant = "two_women"
+
+[cards."major_arcana.06:two_women"]
+name = "The Lovers"
+
+[excluded_cards]
+cards = ["minor_arcana.pentacles.page"]
