@@ -18,11 +18,11 @@ Release description
 
 ### Added
 
-- New property `rule.applies_to`.
+- Added new property `rule.applies_to` to determine which spec versions a validation rule applies to.
 
 ### Fixed
 
-- Potential crashes for malformed TOML files.
+- Fixed potential crashes with malformed TOML files.
 
 ## [0.6.0] - 2026-12-21
 
