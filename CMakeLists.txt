@@ -19,6 +19,7 @@ option(ARCANA_BUILD_TESTS "Build the arcana test suite" ${PROJECT_IS_TOP_LEVEL})
 option(ARCANA_INSTALL "Generate arcana install rules" ${PROJECT_IS_TOP_LEVEL})
 option(ARCANA_BUILD_PYTHON "Build the Python binding" OFF)
 option(ARCANA_BUILD_BENCH "Build the benchmark harness" ${PROJECT_IS_TOP_LEVEL})
+option(ARCANA_FUZZ "Build the libFuzzer executables (needs Clang)" OFF)
 
 set(ARCANA_SANITIZE "" CACHE STRING
     "Sanitizers to build everything with, e.g. address,undefined")
@@ -32,22 +33,22 @@ if(ARCANA_SANITIZE)
     add_link_options(-fsanitize=${ARCANA_SANITIZE})
 endif()
 
-set(ARCANA_TOMLPLUSPLUS_TAG v3.4.0 CACHE STRING
-    "Tag of marzer/tomlplusplus to fetch when find_package(tomlplusplus) fails")
+set(ARCANA_TOMLPLUSPLUS_VERSION 3.5.2 CACHE STRING
+    "Version of marzer/tomlplusplus to fetch when none as new is installed")
 
 include(FetchContent)
 
-# The main build shouldn't need to fetch anything because it uses
-# conan but just in case you don't use conan
+# TODO: let's use Conan when they pick up 3.5.3
 FetchContent_Declare(tomlplusplus
     GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
-    GIT_TAG ${ARCANA_TOMLPLUSPLUS_TAG}
+    GIT_TAG v${ARCANA_TOMLPLUSPLUS_VERSION}
     GIT_SHALLOW TRUE
-    FIND_PACKAGE_ARGS)
+    SYSTEM
+    FIND_PACKAGE_ARGS ${ARCANA_TOMLPLUSPLUS_VERSION})
 FetchContent_MakeAvailable(tomlplusplus)
 
 if(tomlplusplus_SOURCE_DIR)
-    message(STATUS "arcana: tomlplusplus fetched at ${ARCANA_TOMLPLUSPLUS_TAG}")
+    message(STATUS "arcana: tomlplusplus fetched at v${ARCANA_TOMLPLUSPLUS_VERSION}")
 else()
     message(STATUS "arcana: tomlplusplus resolved by find_package")
 endif()
@@ -59,6 +60,9 @@ add_subdirectory(src)
 if(ARCANA_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+if(ARCANA_BUILD_TESTS OR ARCANA_FUZZ)
     add_subdirectory(fuzz)
 endif()
 

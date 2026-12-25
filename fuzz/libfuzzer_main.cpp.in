@@ -1,0 +1,14 @@
+// SPDX-FileCopyrightText: 2026 Adam Fidel
+// SPDX-License-Identifier: MIT
+
+#include <targets.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+extern "C" int LLVMFuzzerTestOneInput(std::uint8_t const* data, std::size_t size)
+{
+    arcana::fuzz::@name@(std::as_bytes(std::span{data, size}));
+    return 0;
+}
