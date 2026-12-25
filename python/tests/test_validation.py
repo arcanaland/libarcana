@@ -120,6 +120,30 @@ def test_rule_table_rules_cite_the_rule_table() -> None:
     assert url.endswith("#104-validation-rules")
 
 
+def test_every_rule_applies_to_a_range_of_schema_majors() -> None:
+    for r in at.rules():
+        assert 1 <= r.applies_to.min <= r.applies_to.max <= 2, r.code
+
+
+def test_applies_to_is_not_derivable_from_citations() -> None:
+    found = at.find_rule("aspect-ratio-mismatch")
+    assert found is not None
+
+    assert {s.schema_major for s in found.citations()} == {2}
+    assert (found.applies_to.min, found.applies_to.max) == (1, 2)
+    assert repr(found.applies_to) == "<schema_range 1-2>"
+
+
+def test_a_v2_only_rule_does_not_apply_to_v1() -> None:
+    found = at.find_rule("bad-cards-table-key")
+    assert found is not None
+
+    assert (found.applies_to.min, found.applies_to.max) == (2, 2)
+    assert not found.applies_to.contains(1)
+    assert found.applies_to.contains(2)
+    assert repr(found.applies_to) == "<schema_range 2-2>"
+
+
 def test_spec_revision_is_empty_for_an_unpinned_major() -> None:
     assert at.spec_revision(2)
     assert at.spec_revision(9) == ""
@@ -135,7 +159,7 @@ def test_spec_pins_lists_each_pinned_major_with_its_label() -> None:
 
 
 def test_catalogue_types_are_read_only(fixtures_dir: Path) -> None:
-    for cls in (at.diagnostic, at.rule, at.spec_pin, at.spec_section):
+    for cls in (at.diagnostic, at.rule, at.schema_range, at.spec_pin, at.spec_section):
         with pytest.raises(TypeError):
             cls()
 

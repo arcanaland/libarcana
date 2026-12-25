@@ -880,6 +880,15 @@ NB_MODULE(_core, m)  // NOLINT
         .def_ro("schema_major", &spec_section::schema_major)
         .def_ro("anchor", &spec_section::anchor);
 
+    nb::class_<schema_range>(m, "schema_range")
+        .def_ro("min", &schema_range::min)
+        .def_ro("max", &schema_range::max)
+        .def("contains", &schema_range::contains, nb::arg("major"))
+        .def(
+            "__repr__", [](schema_range const& self)
+            { return std::format("<schema_range {}-{}>", self.min, self.max); }
+        );
+
     nb::class_<spec_pin>(m, "spec_pin")
         .def_ro("schema_major", &spec_pin::schema_major)
         .def_ro("revision", &spec_pin::revision)
@@ -895,6 +904,7 @@ NB_MODULE(_core, m)  // NOLINT
         .def_ro("area", &rule::area)
         .def_ro("needs", &rule::needs)
         .def_ro("explanation", &rule::explanation)
+        .def_ro("applies_to", &rule::applies_to)
         .def_ro("experimental", &rule::experimental)
         .def(
             "citations",
