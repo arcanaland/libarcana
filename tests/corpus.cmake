@@ -14,6 +14,17 @@ set(ARCANA_REFERENCE_DECKS_TAG
 set(ARCANA_REFERENCE_DECKS_DIR "" CACHE PATH
     "Override to use a local reference-decks checkout")
 
+# ----- Commentaries -------------
+
+option(ARCANA_FETCH_ESOTERICA_COMMENTARIES "Download esoterica commentaries from GitHub" ON)
+
+set(ARCANA_ESOTERICA_COMMENTARIES_TAG
+    f96de7f295e94eb81d20a713e0cea874eae027b7 CACHE STRING
+    "Commit of arcanaland/esoterica to test against")
+
+set(ARCANA_ESOTERICA_COMMENTARIES_DIR "" CACHE PATH
+    "Override to use a local esoterica checkout")
+
 
 # ----- Specifications -------------
 
@@ -28,7 +39,7 @@ set(ARCANA_SPECIFICATION_V2_TAG
     "Commit of published v2 spec at arcanaland/specifications")
 
 set(ARCANA_SPECIFICATION_ESOTERICA_TAG
-    2561c525e5e3bbdde70881a66576ba4c8e428837 CACHE STRING
+    4de1294a5bed2a43c4672b0b5433a4ce8ce43250 CACHE STRING
     "Commit of the esoterica spec at arcanaland/specifications")
 
 set(ARCANA_SPECIFICATION_DIR "" CACHE PATH
@@ -75,6 +86,13 @@ arcana_declare_corpus(reference_decks
     LOCAL ${ARCANA_REFERENCE_DECKS_DIR}
     ENABLED ${ARCANA_FETCH_REFERENCE_DECKS}
     OUT_DIR arcana_reference_decks_dir)
+
+arcana_declare_corpus(esoterica_commentaries
+    REPO https://github.com/arcanaland/esoterica.git
+    TAG ${ARCANA_ESOTERICA_COMMENTARIES_TAG}
+    LOCAL ${ARCANA_ESOTERICA_COMMENTARIES_DIR}
+    ENABLED ${ARCANA_FETCH_ESOTERICA_COMMENTARIES}
+    OUT_DIR arcana_esoterica_commentaries_dir)
 
 
 arcana_declare_corpus(specification_v1
@@ -145,6 +163,7 @@ target_compile_definitions(arcana-test-corpus INTERFACE
     SOURCE_ROOT="${PROJECT_SOURCE_DIR}"
     FIXTURES_DIR="${arcana_fixtures_dir}"
     REFERENCE_DECKS_DIR="${arcana_reference_decks_dir}"
+    ESOTERICA_COMMENTARIES_DIR="${arcana_esoterica_commentaries_dir}"
     SPECIFICATION_V1_FILE="${arcana_specification_v1_file}"
     SPECIFICATION_V2_FILE="${arcana_specification_v2_file}"
     SPECIFICATION_ESOTERICA_FILE="${arcana_specification_esoterica_file}"

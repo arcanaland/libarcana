@@ -1,0 +1,99 @@
+[meta]
+schema_version = "1.0"
+identifier = "org.example/esoterica/standard-tarot-notes"
+name = "Notes on Standard Tarot Meanings"
+license = "CC0-1.0"
+type = "manuscript"
+version = "3"
+author = "Pixie Harris"
+relation = "annotates"
+related = [
+  { rel = "pattern", target = "land.arcana/pattern/rider-waite-smith" },
+  { rel = "about", target = "org.example/deck/example-tarot", key = "example", title = "Example Tarot" },
+  { rel = "x_responds_to", target = "example.standard/esoterica/standard-tarot-meanings" },
+]
+citation = "Kept in the margins, 2026"
+description = "What the guidebook left out."
+default_language = "en-GB"
+translates = "org.example/esoterica/standard-tarot-notes-original"
+copyright = "2026 Pixie Harris"
+attribution = "Notes by Pixie Harris"
+redistribution = "full"
+derivation = "none"
+tags = ["notes", "guidebook"]
+
+[meta.work]
+name = "Standard Tarot Meanings"
+author = "T. Spade"
+type = "book"
+publisher = "Standard Playing Cards, Inc"
+published_date = "2019-04"
+isbn = "978-0-00-000000-0"
+url = "https://standard.example/meanings"
+rights_status = "https://rightsstatements.org/vocab/InC/1.0/"
+
+[card."major_arcana.00".passages]
+text = """
+The Fool leaves.
+
+The cliff stays."""
+keywords = ["leaving", "lightness"]
+advice.work = "Pack less."
+reversed.advice.timing = "Later than hoped."
+x_margin = "See also the Moon."
+
+[card."major_arcana.00".symbols.little_dog]
+label = "The Dog?"
+text = ["It barks.", "It follows."]
+artwork = "example"
+
+[card."major_arcana.00".symbols.cliff]
+text = "Where the picture ends."
+
+[card."major_arcana.00".artwork.example]
+label = "In this deck"
+text = "Drawn from behind."
+
+[card."major_arcana.00".correspondences]
+number = 0
+element = ["air", "spirit"]
+x_weight = 1.5
+x_numbered = true
+x_mixed = [1, 2.5, false, "three"]
+hebrew.letter = "aleph"
+
+[card."major_arcana.00".x_audio]
+file = "fool.ogg"
+
+[card."major_arcana.happy_squirrel".passages]
+text = "A nut."
+
+[card."minor_arcana.stars.comet".passages]
+text = "A custom card."
+
+[group.all.passages]
+text = "Every card is a question."
+
+[group.suits.cups.correspondences]
+element = "water"
+
+[group.arcana.major.passages]
+theme = "The large things."
+
+[group.classes.court.symbols.crown]
+text = "Worn by half of them."
+
+[group.ranks.page.artwork.example]
+text = "Always outdoors."
+
+[group.custom.lunar]
+cards = ["major_arcana.18", "minor_arcana.cups.queen"]
+
+[group.custom.lunar.passages]
+text = "Read these as one."
+
+[group."land.arcana/spread/celtic-cross#challenge".passages]
+text = "What crosses you."
+
+[app."org.example"]
+colour = "teal"

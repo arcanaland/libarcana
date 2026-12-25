@@ -93,8 +93,12 @@ TEST_CASE("the pinned esoterica text yields the anchors the code needs", "[spec]
 
     REQUIRE_FALSE(headings.empty());
     CHECK(has_slug(headings, "441-group-membership"));
+    CHECK(has_slug(headings, "51-passage-keys-and-values"));
+    CHECK(has_slug(headings, "52-the-passage-registry"));
+    CHECK(has_slug(headings, "62-the-correspondence-registry"));
     CHECK(has_slug(headings, "93-seating"));
     CHECK(has_slug(headings, "114-validation-rules"));
+    CHECK(has_slug(headings, "appendix-b-reserved-and-deprecated-names"));
 }
 
 TEST_CASE("the pinned v1 text yields its unnumbered anchors", "[spec]")

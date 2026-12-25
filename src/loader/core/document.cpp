@@ -31,7 +31,9 @@ std::expected<std::shared_ptr<deck_document const>, error> load_deck_document(
         return std::unexpected(
             error{
                 .code = error_code::parse_error,
-                .message = std::format("failed to parse {}: {}", utf8_of(toml_path), parsed.error())
+                .message = std::format(
+                    "failed to parse {}: {}", utf8_of(toml_path), parsed.error().description
+                )
             }
         );
     }

@@ -11,6 +11,7 @@ from conftest import PNG_HEADER, write_v2_deck
 
 def test_all_is_exactly_the_public_names_of_core() -> None:
     public = {name for name in dir(arcana._core) if not name.startswith("_")}
+    public.remove("esoterica")
     assert set(arcana.__all__) == public | {"__version__"}
     assert len(arcana.__all__) == len(set(arcana.__all__))
 

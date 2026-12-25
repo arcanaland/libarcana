@@ -1,0 +1,14 @@
+[meta]
+schema_version = "1.0"
+identifier = "example.institute/esoterica/cups-tarot-meanings-fr"
+name = "Significations du Cups Tarot"
+license = "CC-BY-4.0"
+translates = "example.cups/esoterica/cups-tarot-meanings"
+default_language = "fr"
+related = [{ rel = "pattern", target = "land.arcana/pattern/rider-waite-smith" }]
+
+[card."major_arcana.00".passages]
+text = "Le Mat s'en va."
+
+[card."major_arcana.00".correspondences]
+element = "air"

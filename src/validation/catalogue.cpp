@@ -907,8 +907,7 @@ constexpr std::array catalogue{
         .cites = {v2("72-language-resolution")},
         .in_rules_table = true,
         .explanation = "A name file has a table this version of the specification does not define, "
-                       "and the deck declares a later minor version that may define it. "
-                       "Applications ignore the table.",
+                       "and the deck declares a later minor version that may define it.",
         .applies_to = {.min = 2, .max = 2},
         .experimental = false,
     },
@@ -1125,9 +1124,8 @@ constexpr std::array catalogue{
         .needs = phase::filesystem,
         .cites = {v2("731-minor-arcana-name-composition")},
         .in_rules_table = true,
-        .explanation = "Every name template declared for this card is skipped, because the file "
-                       "declaring it does not name the card's rank or suit. Applications compose "
-                       "the name from their own words instead.",
+        .explanation = "Every name template declared for this card is skipped because the file "
+                       "declaring it does not name the card's rank or suit.",
         .applies_to = {.min = 2, .max = 2},
         .experimental = false,
     },

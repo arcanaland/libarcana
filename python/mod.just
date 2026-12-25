@@ -24,7 +24,8 @@ configure-binding dir=python_build_dir sanitize="": configure
         -DARCANA_BUILD_PYTHON=ON \
         -DARCANA_SANITIZE={{sanitize}} \
         -DARCANA_INSTALL=OFF \
-        -DARCANA_FETCH_REFERENCE_DECKS=OFF
+        -DARCANA_FETCH_REFERENCE_DECKS=OFF \
+        -DARCANA_FETCH_ESOTERICA_COMMENTARIES=OFF
 
 # Build the nanobind binding.
 [script]

@@ -50,6 +50,18 @@ error malformed(std::filesystem::path const& deck_directory, std::string detail)
 
 }  // namespace
 
+std::optional<schema_version> parse_schema_version(std::string_view text)
+{
+    auto const parts = cut(text, '.');
+    auto const major = parts ? decimal_integer(parts->first) : std::nullopt;
+    auto const minor = parts ? decimal_integer(parts->second) : std::nullopt;
+
+    if (!major || !minor)
+        return std::nullopt;
+
+    return schema_version{.major = *major, .minor = *minor};
+}
+
 std::expected<schema_version, error> read_schema_version(
     toml::table const& document, std::filesystem::path const& deck_directory
 )
@@ -66,11 +78,8 @@ std::expected<schema_version, error> read_schema_version(
         );
     }
 
-    auto const parts = cut(*text, '.');
-    auto const major = parts ? decimal_integer(parts->first) : std::nullopt;
-    auto const minor = parts ? decimal_integer(parts->second) : std::nullopt;
-
-    if (!major || !minor)
+    auto const version = parse_schema_version(*text);
+    if (!version)
     {
         return std::unexpected(malformed(
             deck_directory,
@@ -81,7 +90,7 @@ std::expected<schema_version, error> read_schema_version(
         ));
     }
 
-    return schema_version{.major = *major, .minor = *minor};
+    return *version;
 }
 
 }  // namespace arcana::detail

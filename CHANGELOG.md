@@ -19,6 +19,8 @@ Release description
 ### Added
 
 - Added new property `rule.applies_to` to determine which spec versions a validation rule applies to.
+- New module `arcana_tarot.esoterica` (`arcana::esoterica` in C++), which reads a commentary file with `load_commentary`. It follows the esoterica spec v1.0-draft.1 and is unstable: it may change in any release while `arcana-tarot` is 0.x.
+- New `error_code.unsupported_version`.
 
 ### Changed
 

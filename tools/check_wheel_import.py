@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import arcana_tarot
+import arcana_tarot.esoterica
 
 init = Path(arcana_tarot.__file__).resolve()
 package_dir = init.parent
@@ -34,30 +35,36 @@ print(f"extensions in {package_dir.name}/ = {extensions}")
 if len(extensions) != 1 or not extensions[0].startswith("_core."):
     sys.exit(f"expected exactly one extension named _core.*.so or _core.*.pyd, found {extensions}")
 
-missing = [name for name in arcana_tarot.__all__ if not hasattr(arcana_tarot, name)]
-if missing:
-    sys.exit(f"__all__ names that the package does not export: {missing}")
+stubs = {
+    arcana_tarot: package_dir / "_core" / "__init__.pyi",
+    arcana_tarot.esoterica: package_dir / "_core" / "esoterica.pyi",
+}
+
+for module in stubs:
+    missing = [name for name in module.__all__ if not hasattr(module, name)]
+    if missing:
+        sys.exit(f"{module.__name__}.__all__ names what it does not export: {missing}")
 
 # Type information
-for marker in ("py.typed", "_core.pyi"):
-    if not (package_dir / marker).is_file():
-        sys.exit(f"{marker} is not installed beside {init.name}")
+for marker in (package_dir / "py.typed", *stubs.values()):
+    if not marker.is_file():
+        sys.exit(f"{marker.relative_to(package_dir)} is not installed beside {init.name}")
 
-stub = ast.parse((package_dir / "_core.pyi").read_text(encoding="utf-8"))
-stubbed = set()
-for node in stub.body:
-    if isinstance(node, (ast.ClassDef, ast.FunctionDef)):
-        stubbed.add(node.name)
-    elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-        stubbed.add(node.target.id)
-    elif isinstance(node, ast.Assign):
-        stubbed.update(t.id for t in node.targets if isinstance(t, ast.Name))
-    elif isinstance(node, ast.ImportFrom):
-        # a stub re-exports only `import x as x`
-        stubbed.update(a.name for a in node.names if a.asname == a.name)
-unstubbed = sorted(set(arcana_tarot.__all__) - stubbed)
-if unstubbed:
-    sys.exit(f"__all__ names missing from _core.pyi: {unstubbed}")
+for module, path in stubs.items():
+    stubbed = set()
+    for node in ast.parse(path.read_text(encoding="utf-8")).body:
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef)):
+            stubbed.add(node.name)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            stubbed.add(node.target.id)
+        elif isinstance(node, ast.Assign):
+            stubbed.update(t.id for t in node.targets if isinstance(t, ast.Name))
+        elif isinstance(node, ast.ImportFrom):
+            # a stub re-exports only `import x as x`
+            stubbed.update(a.name for a in node.names if a.asname == a.name)
+    unstubbed = sorted(set(module.__all__) - stubbed)
+    if unstubbed:
+        sys.exit(f"__all__ names missing from {path.name}: {unstubbed}")
 
 # quick smoke test
 alt_root = repo_root / "tests" / "fixtures" / "loader" / "library-root-alt"
@@ -74,6 +81,12 @@ findings = arcana_tarot.validate(arcana_tarot.load_deck(valid))
 print(f"findings for {valid.name} = {findings}")
 if findings != []:
     sys.exit(f"expected no findings for {valid.name}, got {findings}")
+
+book = repo_root / "tests" / "fixtures" / "esoterica" / "minimal.toml"
+name = arcana_tarot.esoterica.load_commentary(book).metadata.name
+print(f"name of {book.name} = {name}")
+if name != "Cups Tarot Meanings":
+    sys.exit(f"unexpected name for {book.name}: {name}")
 
 
 # Palette extraction

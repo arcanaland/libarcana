@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Adam Fidel
 // SPDX-License-Identifier: MIT
 
+#include "esoterica_module.hpp"
+#include "raise.hpp"
+
 #include <arcana/assets.hpp>
 #include <arcana/card.hpp>
 #include <arcana/deck.hpp>
@@ -43,35 +46,12 @@ namespace
 
 PyObject* deck_error_type = nullptr;
 
-[[noreturn]] void raise_deck_error(error const& problem)
-{
-    // sanitize messages that might contain raw non UTF-8 bytes
-    PyObject* const decoded = PyUnicode_DecodeUTF8(
-        problem.message.data(), static_cast<Py_ssize_t>(problem.message.size()), "backslashreplace"
-    );
-
-    if (decoded == nullptr)
-        throw nb::python_error();
-
-    nb::object const message = nb::steal(decoded);
-    nb::object const exception = nb::handle{deck_error_type}(message);
-
-    exception.attr("code") = problem.code;
-    exception.attr("message") = message;
-
-    PyErr_SetObject(deck_error_type, exception.ptr());
-    throw nb::python_error();
-}
-
 using rgba_pixels = nb::ndarray<std::uint8_t const, nb::c_contig, nb::device::cpu>;
 
 template <typename T>
 T unwrap(std::expected<T, error> result)
 {
-    if (!result)
-        raise_deck_error(result.error());
-
-    return std::move(*result);
+    return unwrap_or_raise(deck_error_type, std::move(result));
 }
 
 std::string_view severity_name(severity level)
@@ -128,7 +108,8 @@ NB_MODULE(_core, m)  // NOLINT
         .value("not_found", error_code::not_found)
         .value("parse_error", error_code::parse_error)
         .value("io_error", error_code::io_error)
-        .value("invalid_argument", error_code::invalid_argument);
+        .value("invalid_argument", error_code::invalid_argument)
+        .value("unsupported_version", error_code::unsupported_version);
 
     nb::enum_<arcana_kind>(m, "arcana_kind")
         .value("major_arcana", arcana_kind::major_arcana)
@@ -973,4 +954,6 @@ NB_MODULE(_core, m)  // NOLINT
     // --- Paths ----------------------------------------------------------------
 
     m.def("deck_library_path", &paths::deck_library_path, nb::arg("home") = std::nullopt);
+
+    bind_esoterica(m);
 }

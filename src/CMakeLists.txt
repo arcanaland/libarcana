@@ -22,6 +22,7 @@ add_subdirectory(card_groups)
 add_subdirectory(seating)
 add_subdirectory(discovery)
 add_subdirectory(loader)
+add_subdirectory(esoterica)
 add_subdirectory(validation)
 
 add_library(arcana)
@@ -46,6 +47,9 @@ target_sources(
             ${PROJECT_SOURCE_DIR}/include/arcana/loader.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/library.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/validation.hpp
+            ${PROJECT_SOURCE_DIR}/include/arcana/esoterica/commentary.hpp
+            ${PROJECT_SOURCE_DIR}/include/arcana/esoterica/loader.hpp
+            ${PROJECT_SOURCE_DIR}/include/arcana/esoterica/registry.hpp
     PRIVATE
         version.cpp
         paths.cpp
@@ -79,6 +83,9 @@ arcana_link_internal(
         arcana-loader-v1
         arcana-loader-v2
         arcana-loader
+        arcana-esoterica-registry
+        arcana-esoterica-model
+        arcana-esoterica-loader
         arcana-validation-core
         arcana-check-ansi
         arcana-check-backs

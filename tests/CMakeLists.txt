@@ -8,6 +8,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/corpus.cmake)
 include(${PROJECT_SOURCE_DIR}/cmake/test-helpers.cmake)
 
 add_subdirectory(data)
+add_subdirectory(esoterica)
 add_subdirectory(loader)
 add_subdirectory(validation)
 
