@@ -38,8 +38,7 @@ set(ARCANA_TOMLPLUSPLUS_VERSION 3.5.2 CACHE STRING
 
 include(FetchContent)
 
-# Not from conan, whose newest is 3.4.0: that has undefined behavior on
-# malformed input
+# TODO: let's use Conan when they pick up 3.5.3
 FetchContent_Declare(tomlplusplus
     GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
     GIT_TAG v${ARCANA_TOMLPLUSPLUS_VERSION}

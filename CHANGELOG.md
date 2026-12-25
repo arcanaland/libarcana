@@ -22,7 +22,7 @@ Release description
 
 ### Fixed
 
-- Undefined behavior on some malformed TOML files, by updating toml++ to 3.5.2.
+- Potential crashes for malformed TOML files.
 
 ## [0.6.0] - 2026-12-21
 
