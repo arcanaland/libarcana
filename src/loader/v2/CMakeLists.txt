@@ -11,5 +11,11 @@ arcana_add_internal_library(
 
 arcana_link_internal(arcana-loader-v2 PUBLIC arcana-loader-core)
 arcana_link_internal(
-    arcana-loader-v2 PRIVATE arcana-discovery arcana-identifiers arcana-surrogate arcana-text
+    arcana-loader-v2
+    PRIVATE
+        arcana-discovery
+        arcana-identifiers
+        arcana-lookup
+        arcana-surrogate
+        arcana-text
 )

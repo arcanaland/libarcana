@@ -7,4 +7,4 @@ arcana_add_internal_library(
     SOURCES seating.cpp
 )
 
-arcana_link_internal(arcana-seating PUBLIC arcana-model)
+arcana_link_internal(arcana-seating PUBLIC arcana-card_id)

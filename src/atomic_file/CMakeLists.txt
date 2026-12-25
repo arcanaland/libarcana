@@ -7,4 +7,4 @@ arcana_add_internal_library(
     SOURCES atomic_file.cpp
 )
 
-arcana_link_internal(arcana-atomic_file PUBLIC arcana-model PRIVATE arcana-text)
+arcana_link_internal(arcana-atomic_file PUBLIC arcana-error PRIVATE arcana-text)

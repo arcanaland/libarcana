@@ -5,6 +5,8 @@
 configure_file(${PROJECT_SOURCE_DIR}/include/arcana/version.hpp.in
                ${PROJECT_BINARY_DIR}/generated/include/arcana/version.hpp @ONLY)
 
+add_subdirectory(error)
+add_subdirectory(sharing_terms)
 add_subdirectory(text)
 add_subdirectory(lookup)
 add_subdirectory(identifiers)
@@ -14,6 +16,9 @@ add_subdirectory(palette)
 add_subdirectory(spdx)
 add_subdirectory(bcp47)
 add_subdirectory(uri)
+add_subdirectory(paths)
+add_subdirectory(toml)
+add_subdirectory(card_id)
 add_subdirectory(model)
 add_subdirectory(atomic_file)
 add_subdirectory(surrogate)
@@ -23,6 +28,7 @@ add_subdirectory(card_groups)
 add_subdirectory(seating)
 add_subdirectory(discovery)
 add_subdirectory(loader)
+add_subdirectory(library)
 add_subdirectory(esoterica)
 add_subdirectory(validation)
 
@@ -41,6 +47,7 @@ target_sources(
             ${PROJECT_SOURCE_DIR}/include/arcana/error.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/paths.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/card.hpp
+            ${PROJECT_SOURCE_DIR}/include/arcana/card_id.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/color.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/sharing_terms.hpp
             ${PROJECT_SOURCE_DIR}/include/arcana/surrogate.hpp
@@ -54,9 +61,6 @@ target_sources(
             ${PROJECT_SOURCE_DIR}/include/arcana/esoterica/registry.hpp
     PRIVATE
         version.cpp
-        paths.cpp
-        paths_platform.hpp
-        library.cpp
         validation.cpp
 )
 
@@ -65,6 +69,8 @@ target_compile_features(arcana PUBLIC cxx_std_26)
 arcana_link_internal(
     arcana
     PRIVATE
+        arcana-error
+        arcana-sharing_terms
         arcana-identifiers
         arcana-imagesig
         arcana-color
@@ -72,6 +78,9 @@ arcana_link_internal(
         arcana-spdx
         arcana-bcp47
         arcana-uri
+        arcana-paths
+        arcana-toml
+        arcana-card_id
         arcana-model
         arcana-atomic_file
         arcana-surrogate
@@ -86,6 +95,7 @@ arcana_link_internal(
         arcana-loader-v1
         arcana-loader-v2
         arcana-loader
+        arcana-library
         arcana-esoterica-registry
         arcana-esoterica-model
         arcana-esoterica-loader

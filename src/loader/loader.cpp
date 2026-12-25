@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Adam Fidel
 // SPDX-License-Identifier: MIT
 
+#include <deck_schema_version.hpp>
 #include <document.hpp>
-#include <schema_version.hpp>
 #include <v1_compat/reader.hpp>
 #include <v2/reader.hpp>
 

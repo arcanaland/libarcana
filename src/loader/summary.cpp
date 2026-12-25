@@ -3,9 +3,9 @@
 
 #include "summary.hpp"
 
+#include <deck_schema_version.hpp>
 #include <discovery.hpp>
 #include <document.hpp>
-#include <schema_version.hpp>
 #include <standard_cards.hpp>
 #include <toml_read.hpp>
 #include <utf8_path.hpp>
