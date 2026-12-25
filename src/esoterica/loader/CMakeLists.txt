@@ -14,9 +14,10 @@ arcana_link_internal(
     arcana-esoterica-loader
     PUBLIC
         arcana-esoterica-model
-        arcana-loader-core
+        arcana-toml
     PRIVATE
         arcana-card_groups
         arcana-identifiers
+        arcana-lookup
         arcana-text
 )

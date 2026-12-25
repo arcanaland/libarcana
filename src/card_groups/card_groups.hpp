@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <arcana/card.hpp>
+#include <arcana/card_id.hpp>
 
 #include <cstdint>
 #include <optional>

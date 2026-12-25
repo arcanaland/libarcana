@@ -3,5 +3,7 @@
 
 arcana_add_internal_library(
     lookup
-    HEADERS lookup.hpp
+    HEADERS
+        lookup.hpp
+        vocabulary.hpp
 )

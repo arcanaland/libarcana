@@ -4,9 +4,9 @@
 #include "document.hpp"
 
 #include "manifest.hpp"
-#include "toml_file.hpp"
 
 #include <deck_state.hpp>
+#include <toml_file.hpp>
 #include <utf8_path.hpp>
 
 #include <arcana/deck.hpp>

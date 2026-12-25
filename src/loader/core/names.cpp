@@ -3,9 +3,8 @@
 
 #include "names.hpp"
 
-#include "toml_file.hpp"
-#include "toml_read.hpp"
-
+#include <toml_file.hpp>
+#include <toml_read.hpp>
 #include <utf8_path.hpp>
 
 #include <system_error>
