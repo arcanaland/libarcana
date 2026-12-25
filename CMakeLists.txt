@@ -20,6 +20,18 @@ option(ARCANA_INSTALL "Generate arcana install rules" ${PROJECT_IS_TOP_LEVEL})
 option(ARCANA_BUILD_PYTHON "Build the Python binding" OFF)
 option(ARCANA_BUILD_BENCH "Build the benchmark harness" ${PROJECT_IS_TOP_LEVEL})
 
+set(ARCANA_SANITIZE "" CACHE STRING
+    "Sanitizers to build everything with, e.g. address,undefined")
+
+if(ARCANA_SANITIZE)
+    add_compile_options(
+        -fsanitize=${ARCANA_SANITIZE}
+        -fno-sanitize-recover=all
+        -fno-omit-frame-pointer
+      )
+    add_link_options(-fsanitize=${ARCANA_SANITIZE})
+endif()
+
 set(ARCANA_TOMLPLUSPLUS_TAG v3.4.0 CACHE STRING
     "Tag of marzer/tomlplusplus to fetch when find_package(tomlplusplus) fails")
 

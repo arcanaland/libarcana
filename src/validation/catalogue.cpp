@@ -1603,15 +1603,7 @@ std::optional<rule_state> state_of_code(std::string_view code) noexcept
     if (!found)
         return std::nullopt;
 
-    check_fn const run = checks[*found].run;
-
-    if (run == pending)
-        return rule_state::pending;
-
-    if (run == deferred)
-        return rule_state::deferred;
-
-    return rule_state::checked;
+    return checks[*found].run.state;
 }
 
 }  // namespace arcana::validation

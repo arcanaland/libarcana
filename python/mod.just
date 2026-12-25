@@ -7,6 +7,7 @@ import '../just/common.just'
 set working-directory := '..'
 
 python_build_dir := build_root / "python"
+python_sanitize_dir := build_root / "python-sanitize"
 wheel_venv := build_root / "wheel-venv"
 pypi_venv := build_root / "pypi-venv"
 examples_venv := build_root / "examples-venv"
@@ -16,11 +17,12 @@ default:
 
 # Configure the nanobind binding env against the Conan toolchain.
 [script]
-configure-binding: configure
-    cmake -S . -B {{python_build_dir}} -G Ninja \
+configure-binding dir=python_build_dir sanitize="": configure
+    cmake -S . -B {{dir}} -G Ninja \
         -DCMAKE_TOOLCHAIN_FILE="$PWD/{{build_dir}}/generators/conan_toolchain.cmake" \
         -DCMAKE_BUILD_TYPE={{build_type}} \
         -DARCANA_BUILD_PYTHON=ON \
+        -DARCANA_SANITIZE={{sanitize}} \
         -DARCANA_INSTALL=OFF \
         -DARCANA_FETCH_REFERENCE_DECKS=OFF
 
@@ -33,6 +35,14 @@ build: configure-binding
 [script]
 test: build
     ctest --test-dir {{python_build_dir}} -L python --output-on-failure
+
+# Run the binding's pytest suite under ASan and UBSan.
+[script]
+test-sanitize: (configure-binding python_sanitize_dir sanitizers)
+    cmake --build {{python_sanitize_dir}}
+    # The interpreter itself leaks at exit
+    ASAN_OPTIONS=detect_leaks=0 \
+        ctest --test-dir {{python_sanitize_dir}} -L python --output-on-failure
 
 [doc('`pip install .` into a throwaway venv and import it.')]
 [script]
