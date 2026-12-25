@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Adam Fidel
 // SPDX-License-Identifier: MIT
 
-// Which directories hold decks. Reading what is in one of them belongs to src/loader,
+// Which directories hold decks. Reading what is in one of them belongs to src/deck/loader,
 // which is why nothing here needs toml++.
 
 #include "library_state.hpp"

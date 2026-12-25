@@ -4,7 +4,7 @@
 # BASE_DIRS is the loader directory so the header is <v2/reader.hpp>
 arcana_add_internal_library(
     loader-v2
-    BASE_DIRS ${PROJECT_SOURCE_DIR}/src/loader
+    BASE_DIRS ${PROJECT_SOURCE_DIR}/src/deck/loader
     HEADERS reader.hpp
     SOURCES reader.cpp
 )
