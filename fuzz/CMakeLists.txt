@@ -1,13 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-find_package(Catch2 3 REQUIRED)
-include(Catch)
-
 # arcana_add_fuzz_target(<name> [LIBS <l>...])
 #
 # Declares arcana-fuzz-<name> from targets/<name>.cpp and adds it to
 # arcana-fuzz-targets. The function it defines is declared in targets.hpp.
+# With ARCANA_FUZZ, also builds the libFuzzer executable fuzz_<name>.
 function(arcana_add_fuzz_target name)
     cmake_parse_arguments(ARG "" "" "LIBS" ${ARGN})
 
@@ -16,6 +14,13 @@ function(arcana_add_fuzz_target name)
     target_link_libraries(arcana-fuzz-${name} PRIVATE arcana::arcana ${ARG_LIBS})
 
     target_link_libraries(arcana-fuzz-targets INTERFACE arcana-fuzz-${name})
+
+    if(ARCANA_FUZZ)
+        configure_file(libfuzzer_main.cpp.in fuzz_${name}.cpp @ONLY)
+        add_executable(fuzz_${name} ${CMAKE_CURRENT_BINARY_DIR}/fuzz_${name}.cpp)
+        target_link_libraries(fuzz_${name} PRIVATE arcana-fuzz-${name})
+        target_link_options(fuzz_${name} PRIVATE -fsanitize=fuzzer)
+    endif()
 endfunction()
 
 add_library(arcana-fuzz-targets INTERFACE)
@@ -27,6 +32,13 @@ arcana_add_fuzz_target(hex_color)
 arcana_add_fuzz_target(image_signature LIBS arcana::imagesig)
 arcana_add_fuzz_target(deck)
 arcana_add_fuzz_target(surrogate)
+
+if(NOT ARCANA_BUILD_TESTS)
+    return()
+endif()
+
+find_package(Catch2 3 REQUIRED)
+include(Catch)
 
 # Every committed input, one path per line
 file(GLOB inputs CONFIGURE_DEPENDS

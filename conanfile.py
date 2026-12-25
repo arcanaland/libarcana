@@ -13,7 +13,6 @@ class LibarcanaConan(ConanFile):
     name = "libarcana"
     settings = "os", "compiler", "build_type", "arch"
 
-    requires = "tomlplusplus/3.4.0"
     test_requires = "catch2/3.15.2"
     exports = "CMakeLists.txt"
 

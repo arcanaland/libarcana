@@ -4,6 +4,7 @@
 import 'just/common.just'
 
 mod bench 'bench/mod.just'
+mod fuzz 'fuzz/mod.just'
 mod python 'python/mod.just'
 mod release 'release/mod.just'
 

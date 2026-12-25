@@ -20,6 +20,10 @@ Release description
 
 - New property `rule.applies_to`.
 
+### Fixed
+
+- Undefined behavior on some malformed TOML files, by updating toml++ to 3.5.2.
+
 ## [0.6.0] - 2026-12-21
 
 ### Added

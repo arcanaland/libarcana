@@ -17,6 +17,9 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         hyperfine \
         libasan \
         libubsan \
+        clang \
+        compiler-rt \
+        llvm \
     && dnf clean all
 
 RUN pip install --no-cache-dir conan nanobind pytest reuse ty==1.3.0
