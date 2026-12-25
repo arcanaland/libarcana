@@ -22,7 +22,6 @@ namespace arcana::esoterica
 namespace detail
 {
 
-// Everything a load produces, and what a commentary handle is a handle to
 struct commentary_impl;
 
 struct commentary_builder;
@@ -74,28 +73,28 @@ struct commentary_relation
 {
     commentary_rel rel = commentary_rel::other;
 
-    // The rel as written
+    // The rel verbatim
     std::string rel_name;
 
-    // A qualified identifier as written
+    // A qualified identifier
     std::string target;
 
     std::optional<std::string> title;
 
-    // The artwork key that artwork notes and symbols name this entry by
+    // The artwork key
     std::optional<std::string> key;
 
     friend bool operator==(commentary_relation const&, commentary_relation const&) = default;
 };
 
-// [meta.work], the work a commentary draws on
+// [meta.work]
 struct commentary_work
 {
     std::optional<std::string> name;
     std::optional<std::string> author;
     commentary_type type = commentary_type::unstated;
 
-    // The type as written, known or not
+    // The type verbatim
     std::optional<std::string> type_name;
 
     std::optional<std::string> publisher;
@@ -107,7 +106,7 @@ struct commentary_work
     friend bool operator==(commentary_work const&, commentary_work const&) = default;
 };
 
-// The [meta] section, its strings as written
+// The [meta] section
 struct commentary_metadata
 {
     std::string schema_version;
@@ -119,17 +118,14 @@ struct commentary_metadata
     std::optional<std::string> license;
     commentary_type type = commentary_type::unstated;
 
-    // The type as written, known or not
     std::optional<std::string> type_name;
 
     std::optional<std::string> version;
 
-    // Who wrote the text, not who edited the file
     std::optional<std::string> author;
 
     work_relation relation = work_relation::unstated;
 
-    // The relation as written, known or not
     std::optional<std::string> relation_name;
 
     // In declared order
@@ -138,10 +134,10 @@ struct commentary_metadata
     std::optional<std::string> citation;
     std::optional<std::string> description;
 
-    // As declared. effective_language() applies the default
+    // As declared. Use effective_language() for default
     std::optional<std::string> default_language;
 
-    // The identifier of the commentary this one translates
+    // The identifier of the commentary that this one translates
     std::optional<std::string> translates;
 
     std::optional<std::string> copyright;
@@ -153,11 +149,11 @@ struct commentary_metadata
     // nullopt if not declared
     std::optional<commentary_work> work;
 
+    // default_language, else "en"
+    [[nodiscard]] std::string_view effective_language() const noexcept;
+
     friend bool operator==(commentary_metadata const&, commentary_metadata const&) = default;
 };
-
-// default_language, else "en"
-[[nodiscard]] std::string_view effective_language(commentary_metadata const& metadata) noexcept;
 
 enum class group_family : std::uint8_t
 {

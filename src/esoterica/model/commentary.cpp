@@ -37,9 +37,9 @@ std::string_view family_name(group_family family) noexcept
 
 }  // namespace
 
-std::string_view effective_language(commentary_metadata const& metadata) noexcept
+std::string_view commentary_metadata::effective_language() const noexcept
 {
-    return metadata.default_language ? std::string_view{*metadata.default_language} : "en";
+    return default_language ? std::string_view{*default_language} : "en";
 }
 
 std::string group_id::to_key() const

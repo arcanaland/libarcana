@@ -120,12 +120,11 @@ void bind_metadata(nb::module_& m)
         .def_rw("derivation", &commentary_metadata::derivation)
         .def_rw("tags", &commentary_metadata::tags)
         .def_rw("work", &commentary_metadata::work)
+        .def(
+            "effective_language",
+            [](commentary_metadata const& self) { return std::string{self.effective_language()}; }
+        )
         .def(nb::self == nb::self);  // NOLINT(misc-redundant-expression)
-
-    m.def(
-        "effective_language", [](commentary_metadata const& metadata)
-        { return std::string{effective_language(metadata)}; }, nb::arg("metadata")
-    );
 }
 
 void bind_entries(nb::module_& m)

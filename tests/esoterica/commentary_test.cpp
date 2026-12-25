@@ -96,7 +96,7 @@ TEST_CASE("every [meta] key is read as written", "[esoterica]")
     };
 
     CHECK(book.metadata() == expected);
-    CHECK(effective_language(book.metadata()) == "en-GB");
+    CHECK(book.metadata().effective_language() == "en-GB");
     CHECK(book.path().filename() == "full.toml");
 }
 
@@ -194,7 +194,7 @@ TEST_CASE("a commentary with no targets loads", "[esoterica]")
     CHECK(book.metadata().relation == work_relation::unstated);
     CHECK(book.metadata().redistribution == sharing_terms::unstated);
     CHECK_FALSE(book.metadata().work);
-    CHECK(effective_language(book.metadata()) == "en");
+    CHECK(book.metadata().effective_language() == "en");
     CHECK(book.cards().empty());
     CHECK(book.groups().empty());
 }

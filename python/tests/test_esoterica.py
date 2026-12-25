@@ -53,7 +53,7 @@ def test_metadata(book: esoterica.commentary) -> None:
     assert metadata.redistribution == esoterica.sharing_terms.full
     assert metadata.derivation == esoterica.sharing_terms.none
     assert metadata.tags == ["notes", "guidebook"]
-    assert esoterica.effective_language(metadata) == "en-GB"
+    assert metadata.effective_language() == "en-GB"
     assert metadata == book.metadata
     assert metadata != esoterica.commentary_metadata()
 

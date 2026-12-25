@@ -165,7 +165,7 @@ default_language = "not_a_tag"
 
     CHECK(metadata.identifier == "Not An Identifier");
     CHECK(metadata.license == "Nonsense OR");
-    CHECK(effective_language(metadata) == "not_a_tag");
+    CHECK(metadata.effective_language() == "not_a_tag");
 }
 
 TEST_CASE("an unregistered token is other, with its name", "[esoterica]")
