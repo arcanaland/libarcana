@@ -10,6 +10,7 @@ path = [
   ".gitignore",
   "CHANGELOG.md",
   "conan.lock",
+  "fuzz/inputs/**",
   "lefthook.yml",
   "LICENSE",
   "README.md",

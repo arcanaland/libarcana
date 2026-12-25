@@ -46,7 +46,7 @@ inline std::string read_file(std::string const& path)
 inline std::vector<std::string_view> const& source_roots()
 {
     static std::vector<std::string_view> const roots{
-        "src", "include", "tests", "bench", "python", "tools", "cmake", "just", ".github"
+        "src", "include", "tests", "fuzz", "bench", "python", "tools", "cmake", "just", ".github"
     };
 
     return roots;

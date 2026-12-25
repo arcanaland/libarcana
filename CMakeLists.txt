@@ -59,6 +59,7 @@ add_subdirectory(src)
 if(ARCANA_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+    add_subdirectory(fuzz)
 endif()
 
 if(ARCANA_BUILD_BENCH)
