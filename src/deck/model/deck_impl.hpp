@@ -24,7 +24,7 @@ namespace arcana::detail
 struct deck_document;
 
 // Everything a load produces
-struct deck_state
+struct deck_impl
 {
     std::filesystem::path root_path;
     deck_metadata metadata;
@@ -80,14 +80,14 @@ struct deck_state
 
 struct deck_builder
 {
-    [[nodiscard]] static deck make(std::shared_ptr<deck_state const> state) noexcept
+    [[nodiscard]] static deck make(std::shared_ptr<deck_impl const> impl) noexcept
     {
-        return deck{std::move(state)};
+        return deck{std::move(impl)};
     }
 
-    [[nodiscard]] static deck make(deck_state&& state)
+    [[nodiscard]] static deck make(deck_impl&& impl)
     {
-        return deck{std::make_shared<deck_state const>(std::move(state))};
+        return deck{std::make_shared<deck_impl const>(std::move(impl))};
     }
 };
 

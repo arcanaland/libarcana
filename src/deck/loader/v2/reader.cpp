@@ -3,7 +3,7 @@
 
 #include "reader.hpp"
 
-#include <deck_state.hpp>
+#include <deck_impl.hpp>
 #include <discovery.hpp>
 #include <identifiers.hpp>
 #include <names.hpp>
@@ -385,7 +385,7 @@ class reader
     {
     }
 
-    deck_state read();
+    deck_impl read();
 
   private:
     [[nodiscard]] toml::table const& table() const noexcept
@@ -462,7 +462,7 @@ class reader
     std::shared_ptr<deck_document const> document_;
     name_catalog names_;
 
-    deck_state deck_;
+    deck_impl deck_;
     std::vector<origin_term> deck_origin_;
     std::vector<root_index> roots_;
 
@@ -1244,7 +1244,7 @@ void reader::resolve_names()
     resolve_back_names();
 }
 
-deck_state reader::read()
+deck_impl reader::read()
 {
     deck_.root_path = root_;
 

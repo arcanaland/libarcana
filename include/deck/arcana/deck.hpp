@@ -24,7 +24,7 @@ namespace detail
 {
 
 // Everything a load produces, and what a deck handle is a handle to
-struct deck_state;
+struct deck_impl;
 
 struct deck_builder;
 
@@ -399,15 +399,14 @@ class deck
     [[nodiscard]] friend bool operator==(deck const&, deck const&) noexcept = default;
 
   private:
-    explicit deck(std::shared_ptr<detail::deck_state const> state) noexcept
-        : state_{std::move(state)}
+    explicit deck(std::shared_ptr<detail::deck_impl const> impl) noexcept : impl_{std::move(impl)}
     {
     }
 
     friend struct detail::deck_builder;
 
     // Never null
-    std::shared_ptr<detail::deck_state const> state_;
+    std::shared_ptr<detail::deck_impl const> impl_;
 };
 
 }  // namespace arcana

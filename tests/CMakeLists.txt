@@ -27,7 +27,7 @@ arcana_add_test(assets_write_test LIBS arcana::arcana
     INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/loader)
 # Every header it tests is arcana-palette's internal header
 arcana_add_test(palette_test LIBS arcana::arcana INCLUDES ${PROJECT_SOURCE_DIR}/src/base/palette)
-# support/empty_deck.hpp reaches for detail::deck_state, which is arcana-model's
+# support/empty_deck.hpp reaches for detail::deck_impl, which is arcana-model's
 arcana_add_test(deck_test LIBS arcana::arcana
     INCLUDES ${PROJECT_SOURCE_DIR}/src/deck/model)
 arcana_add_test(validation_test LIBS arcana::arcana

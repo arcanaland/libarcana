@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <deck_state.hpp>
+#include <deck_impl.hpp>
 
 #include <arcana/deck.hpp>
 
@@ -17,7 +17,7 @@ namespace arcana::testing
 // internal state the loaders fill in.
 [[nodiscard]] inline deck empty_deck()
 {
-    return detail::deck_builder::make(detail::deck_state{});
+    return detail::deck_builder::make(detail::deck_impl{});
 }
 
 }  // namespace arcana::testing
