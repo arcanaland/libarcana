@@ -4,7 +4,8 @@
 // Which directories hold decks. Reading what is in one of them belongs to src/deck/loader,
 // which is why nothing here needs toml++.
 
-#include "library_state.hpp"
+#include "deck_cache.hpp"
+#include "library_snapshot.hpp"
 
 #include <arcana/library.hpp>
 #include <arcana/loader.hpp>
@@ -121,7 +122,7 @@ std::shared_ptr<detail::library_snapshot const> scan(
 }  // namespace
 
 deck_library::deck_library(library_options options)
-    : state_{scan(
+    : snapshot_{scan(
           add_default_root(std::move(options.roots)), std::move(options.reference_deck),
           std::move(options.languages)
       )},
@@ -132,51 +133,52 @@ deck_library::deck_library(library_options options)
 void deck_library::refresh()
 {
     // TODO: we probably shouldn't grow this unbounded...
-    retired_.push_back(state_);
+    retired_.push_back(snapshot_);
 
-    state_ = scan(state_->roots, state_->reference_path, state_->languages);
+    snapshot_ = scan(snapshot_->roots, snapshot_->reference_path, snapshot_->languages);
     cache_->loaded.clear();
 }
 
 std::span<deck_summary const> deck_library::decks() const noexcept
 {
-    return state_->decks;
+    return snapshot_->decks;
 }
 
 std::span<malformed_deck const> deck_library::malformed_decks() const noexcept
 {
-    return state_->malformed;
+    return snapshot_->malformed;
 }
 
 std::optional<deck_summary> const& deck_library::reference() const noexcept
 {
-    return state_->reference;
+    return snapshot_->reference;
 }
 
 std::span<std::filesystem::path const> deck_library::roots() const noexcept
 {
-    return state_->roots;
+    return snapshot_->roots;
 }
 
 std::optional<std::filesystem::path> const& deck_library::reference_path() const noexcept
 {
-    return state_->reference_path;
+    return snapshot_->reference_path;
 }
 
 std::span<std::string const> deck_library::languages() const noexcept
 {
-    return state_->languages;
+    return snapshot_->languages;
 }
 
 std::optional<deck_summary> deck_library::find(std::string_view directory_name) const
 {
-    return find_by(state_->decks, directory_name, &deck_summary::directory_name);
+    return find_by(snapshot_->decks, directory_name, &deck_summary::directory_name);
 }
 
 std::vector<deck_summary> deck_library::find_all_by_identifier(std::string_view identifier) const
 {
-    auto matches = state_->decks | std::views::filter([identifier](deck_summary const& summary)
-                                                      { return summary.identifier == identifier; });
+    auto matches =
+        snapshot_->decks | std::views::filter([identifier](deck_summary const& summary)
+                                              { return summary.identifier == identifier; });
 
     return {matches.begin(), matches.end()};
 }
@@ -184,14 +186,15 @@ std::vector<deck_summary> deck_library::find_all_by_identifier(std::string_view 
 std::expected<deck, error> deck_library::load(std::string_view directory_name) const
 {
     if (auto const found =
-            std::ranges::find(state_->decks, directory_name, &deck_summary::directory_name);
-        found != state_->decks.end())
+            std::ranges::find(snapshot_->decks, directory_name, &deck_summary::directory_name);
+        found != snapshot_->decks.end())
         return load_cached(found->path);
 
     // useful to return details about a busted deck in the library
-    if (auto const found =
-            std::ranges::find(state_->malformed, directory_name, &malformed_deck::directory_name);
-        found != state_->malformed.end())
+    if (auto const found = std::ranges::find(
+            snapshot_->malformed, directory_name, &malformed_deck::directory_name
+        );
+        found != snapshot_->malformed.end())
         return load_cached(found->path);
 
     return std::unexpected(
@@ -212,7 +215,7 @@ std::expected<deck, error> deck_library::load_external(
 
 std::expected<deck, error> deck_library::load_reference() const
 {
-    if (!state_->reference_path)
+    if (!snapshot_->reference_path)
         return std::unexpected(
             error{
                 .code = error_code::not_found,
@@ -220,7 +223,7 @@ std::expected<deck, error> deck_library::load_reference() const
             }
         );
 
-    return load_cached(*state_->reference_path);
+    return load_cached(*snapshot_->reference_path);
 }
 
 std::expected<deck, error> deck_library::load_cached(
@@ -232,7 +235,7 @@ std::expected<deck, error> deck_library::load_cached(
     if (auto const cached = cache_->loaded.find(key); cached != cache_->loaded.end())
         return cached->second;
 
-    auto loaded = load_deck(deck_directory, state_->languages);
+    auto loaded = load_deck(deck_directory, snapshot_->languages);
     if (!loaded)
         return std::unexpected(std::move(loaded).error());
 

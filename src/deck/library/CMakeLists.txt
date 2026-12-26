@@ -6,7 +6,8 @@ arcana_add_internal_library(
     BASE_DIRS ${PROJECT_SOURCE_DIR}/include/deck ${CMAKE_CURRENT_SOURCE_DIR}
     HEADERS
         ${PROJECT_SOURCE_DIR}/include/deck/arcana/library.hpp
-        library_state.hpp
+        deck_cache.hpp
+        library_snapshot.hpp
     SOURCES library.cpp
 )
 
