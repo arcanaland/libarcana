@@ -14,7 +14,7 @@ Release description
 ### Fixed
 -->
 
-## [Unreleased]
+## [0.6.1] - 2026-12-26
 
 ### Added
 
