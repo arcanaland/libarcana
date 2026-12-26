@@ -1,14 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
+include(${CMAKE_CURRENT_LIST_DIR}/layers.cmake)
+
 # arcana_add_internal_library(<name> [BASE_DIRS <dir>...] [HEADERS <h>...] [SOURCES <s>...])
 #
 # Declares arcana-<name> and arcana::<name>
 # (either OBJECT or INTERFACE based on if you pass SOURCES or not)
 #
 # Every BASE_DIRS entry becomes an include root, so a target whose headers are
-# rooted in two places (a public one under include/ and an internal one beside
-# its sources) names both rather than gaining a second target.
+# rooted in two places (a public one under include/<layer>/ and an internal one
+# beside its sources) names both rather than gaining a second target.
 function(arcana_add_internal_library name)
     cmake_parse_arguments(ARG "" "" "BASE_DIRS;HEADERS;SOURCES" ${ARGN})
 
@@ -37,6 +39,9 @@ function(arcana_add_internal_library name)
 
     add_library(arcana::${name} ALIAS arcana-${name})
 
+    arcana_current_layer(layer)
+    set_target_properties(arcana-${name} PROPERTIES ARCANA_LAYER ${layer})
+
     target_compile_features(arcana-${name} ${scope} cxx_std_26)
 
     target_sources(
@@ -54,10 +59,10 @@ endfunction()
 
 # arcana_link_internal(<target> [PUBLIC <lib>...] [PRIVATE <lib>...] [INTERFACE <lib>...])
 #
-# Links internal libraries keeping them out of the export set. Both scopes need
-# the wrap: PRIVATE deps of a non-INTERFACE target are still recorded in
-# INTERFACE_LINK_LIBRARIES as $<LINK_ONLY:...>, which would drag them into
-# install(EXPORT).
+# Links internal libraries, stopping on an edge cmake/layers.cmake forbids, and
+# keeps them out of the export set. Both scopes need the wrap: PRIVATE deps of a
+# non-INTERFACE target are still recorded in INTERFACE_LINK_LIBRARIES as
+# $<LINK_ONLY:...>, which would drag them into install(EXPORT).
 function(arcana_link_internal target)
     cmake_parse_arguments(ARG "" "" "PUBLIC;PRIVATE;INTERFACE" ${ARGN})
 
@@ -70,6 +75,7 @@ function(arcana_link_internal target)
     foreach(scope IN ITEMS PUBLIC PRIVATE INTERFACE)
         set(wrapped "")
         foreach(lib IN LISTS ARG_${scope})
+            arcana_check_layer_edge(${target} ${lib})
             list(APPEND wrapped $<BUILD_INTERFACE:${lib}>)
         endforeach()
         if(wrapped)

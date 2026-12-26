@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-"""Regenerate src/spdx/spdx_licenses.cpp from a pinned SPDX License List release.
+"""Regenerate src/base/spdx/spdx_licenses.cpp from a pinned SPDX License List release.
 """
 
 import argparse
@@ -20,7 +20,7 @@ REPO = "spdx/license-list-data"
 RAW = f"https://raw.githubusercontent.com/{REPO}"
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUTPUT = REPO_ROOT / "src" / "data" / "spdx_licenses.cpp"
+OUTPUT = REPO_ROOT / "src" / "base" / "spdx" / "spdx_licenses.cpp"
 
 HEADER = """\
 // SPDX-FileCopyrightText: 2026 Adam Fidel

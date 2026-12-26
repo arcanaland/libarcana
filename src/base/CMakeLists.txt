@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Adam Fidel
+# SPDX-License-Identifier: MIT
+
+add_subdirectory(version)
+add_subdirectory(error)
+add_subdirectory(sharing_terms)
+add_subdirectory(text)
+add_subdirectory(lookup)
+add_subdirectory(identifiers)
+add_subdirectory(imagesig)
+add_subdirectory(color)
+add_subdirectory(palette)
+add_subdirectory(spdx)
+add_subdirectory(bcp47)
+add_subdirectory(uri)
+add_subdirectory(paths)
+add_subdirectory(toml)
+add_subdirectory(card_id)
+add_subdirectory(atomic_file)
+add_subdirectory(card_groups)
+add_subdirectory(seating)

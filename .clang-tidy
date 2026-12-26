@@ -10,7 +10,7 @@ Checks: >
   -readability-qualified-auto
 
 WarningsAsErrors: '*'
-HeaderFilterRegex: '^.*/include/arcana/.*'
+HeaderFilterRegex: '^.*/include/(.*/)?arcana/.*'
 
 CheckOptions:
   - key: readability-identifier-naming.NamespaceCase

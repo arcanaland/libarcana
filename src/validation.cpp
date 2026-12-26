@@ -3,7 +3,7 @@
 
 // The public face of deck validation. The catalogue, the harness and the checks
 // themselves are in validation/; this file is only the three entry points
-// include/arcana/validation.hpp declares.
+// include/validation/arcana/validation.hpp declares.
 
 #include <arcana/validation.hpp>
 
