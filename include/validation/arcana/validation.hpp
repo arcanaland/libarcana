@@ -19,7 +19,7 @@
 namespace arcana
 {
 
-// Which Arcana Land specification something refers to.
+// Which Arcana Land specification.
 enum class specification : std::uint8_t
 {
     deck,
