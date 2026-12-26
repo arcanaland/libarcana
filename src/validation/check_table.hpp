@@ -1,9 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Adam Fidel
 // SPDX-License-Identifier: MIT
 
-// Pairs a specification's rules with its checks. `Fn` is that specification's
-// check function type.
-
 #pragma once
 
 #include <arcana/validation.hpp>
@@ -17,7 +14,7 @@
 namespace arcana::validation
 {
 
-// A check function, or the reason there is none.
+// A validation check function
 template <class Fn>
 struct basic_check_body
 {
@@ -37,7 +34,7 @@ struct basic_check_entry
 
 // Whether every rule has an entry, in the same order
 template <class Fn, std::size_t N>
-[[nodiscard]] constexpr bool checks_cover(
+[[nodiscard]] constexpr bool checks_match_rules(
     std::array<rule, N> const& rules, std::array<basic_check_entry<Fn>, N> const& checks
 )
 {

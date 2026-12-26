@@ -34,7 +34,8 @@ namespace
 constexpr auto states = states_of(deck_checks);
 
 static_assert(
-    checks_cover(deck_rules, deck_checks), "every deck rule needs a check entry, in the same order"
+    checks_match_rules(deck_rules, deck_checks),
+    "every deck rule needs a check entry, in the same order"
 );
 
 constexpr std::ptrdiff_t known_pending = 71;

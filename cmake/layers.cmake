@@ -1,9 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-# The layers under src/, and which layers each may use. A target's layer is the
-# first two directories below src/ if they name one, else the first. Each layer's public headers sit under their own root,
-# include/<layer>/, so including one without linking its layer does not compile.
+# This unholy CMake is used to enforce separation of internal libraries in libarcana.
+
 set(ARCANA_LAYERS base validation deck deck/validation esoterica)
 
 set(ARCANA_LAYER_base_USES base)
@@ -25,7 +24,7 @@ function(arcana_current_layer out)
 
     if(NOT layer IN_LIST ARCANA_LAYERS)
         message(FATAL_ERROR
-            "${CMAKE_CURRENT_SOURCE_DIR} is in no layer; see cmake/layers.cmake")
+            "${CMAKE_CURRENT_SOURCE_DIR} is not in a layer; see cmake/layers.cmake")
     endif()
 
     set(${out} ${layer} PARENT_SCOPE)
@@ -33,8 +32,9 @@ endfunction()
 
 # arcana_check_layer_edge(<target> <lib>)
 #
-# Stops if <target>'s layer may not use <lib>'s. A target with no layer, such as
-# arcana itself, may use anything.
+# Stops if <target>'s layer may not use <lib>'s.
+#
+# Note: A target without a layer, such as  arcana itself, may use anything.
 function(arcana_check_layer_edge target lib)
     get_target_property(from ${target} ARCANA_LAYER)
     if(NOT from)

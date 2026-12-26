@@ -103,11 +103,11 @@ TEST_CASE("joined tables are ordered by specification, then code", "[validation]
 
 TEST_CASE("a check table must list its rules in order", "[validation][engine]")
 {
-    STATIC_REQUIRE(checks_cover(esoterica_table, esoterica_checks));
+    STATIC_REQUIRE(checks_match_rules(esoterica_table, esoterica_checks));
 
     auto swapped = esoterica_checks;
     std::ranges::swap(swapped.front(), swapped.back());
-    CHECK_FALSE(checks_cover(esoterica_table, swapped));
+    CHECK_FALSE(checks_match_rules(esoterica_table, swapped));
 }
 
 TEST_CASE("only rules that have a check and apply are run", "[validation][engine]")
