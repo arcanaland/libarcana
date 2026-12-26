@@ -21,6 +21,7 @@ Release description
 - New `arcana_tarot.esoterica` module which reads a esoterica files with `load_commentary`.
 - Added new property `rule.applies_to` to determine which spec versions a validation rule applies to.
 - New `error_code.unsupported_version`.
+- New `specification` enum that should be passed to various functions.
 
 ### Changed
 

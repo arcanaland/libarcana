@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-set(arcana_checks_base ${PROJECT_SOURCE_DIR}/src/validation)
+set(arcana_checks_base ${PROJECT_SOURCE_DIR}/src/deck/validation)
 
 # One target per check group.
 foreach(check IN ITEMS ansi backs cards deck ids images names surrogate)
@@ -13,7 +13,7 @@ foreach(check IN ITEMS ansi backs cards deck ids images names surrogate)
     )
 
     # PUBLIC: every check header is stated in terms of <context.hpp>.
-    arcana_link_internal(arcana-check-${check} PUBLIC arcana-validation-core)
+    arcana_link_internal(arcana-check-${check} PUBLIC arcana-deck-validation-core)
 endforeach()
 
 arcana_link_internal(arcana-check-ansi PRIVATE arcana-text arcana-vocab)

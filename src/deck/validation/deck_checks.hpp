@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Adam Fidel
 // SPDX-License-Identifier: MIT
 
-// Which checks run for which codes.
+// Which checks run for which deck rules.
 
 #pragma once
 
+#include <check_table.hpp>
 #include <checks/ansi.hpp>
 #include <checks/backs.hpp>
 #include <checks/cards.hpp>
@@ -15,28 +16,15 @@
 #include <checks/surrogate.hpp>
 #include <context.hpp>
 
-#include <arcana/deck.hpp>
 #include <arcana/validation.hpp>
 
 #include <array>
-#include <cstddef>
-#include <cstdint>
-#include <span>
-#include <string_view>
-#include <vector>
 
 namespace arcana::validation
 {
 
-// A check function, or the reason there is none.
-struct check_body
-{
-    rule_state state;
-    check_fn fn = nullptr;
-
-    constexpr check_body(check_fn f) : state(rule_state::checked), fn(f) {}
-    constexpr explicit check_body(rule_state s) : state(s) {}
-};
+using check_body = basic_check_body<check_fn>;
+using check_entry = basic_check_entry<check_fn>;
 
 // We are punting on the following for now:
 // - `aspect-ratio-mismatch` needs an image decoder
@@ -48,13 +36,7 @@ constexpr check_body deferred{rule_state::deferred};
 // No check written yet.
 constexpr check_body pending{rule_state::pending};
 
-struct check_entry
-{
-    std::string_view code;
-    check_body run;
-};
-
-inline constexpr std::array checks{
+inline constexpr std::array deck_checks{
     check_entry{.code = "ansi-outside-image-root", .run = check_ansi_outside_image_root},
     check_entry{.code = "artwork-rating-exceeds-deck", .run = pending},
     check_entry{.code = "aspect-ratio-mismatch", .run = deferred},
@@ -177,37 +159,5 @@ inline constexpr std::array checks{
     check_entry{.code = "variant-card-without-default", .run = check_variant_card_without_default},
     check_entry{.code = "wrong-value-type", .run = pending},
 };
-
-// How many codes still have no check body.
-[[nodiscard]] consteval std::size_t pending_checks()
-{
-    std::size_t count = 0;
-    for (auto const& entry : checks)
-        if (entry.run.state == rule_state::pending)
-            ++count;
-
-    return count;
-}
-
-// How many codes are deliberately never implemented.
-[[nodiscard]] consteval std::size_t deferred_checks()
-{
-    std::size_t count = 0;
-    for (auto const& entry : checks)
-        if (entry.run.state == rule_state::deferred)
-            ++count;
-
-    return count;
-}
-
-static_assert(pending_checks() == 71, "work landed without the checks it required");
-
-static_assert(deferred_checks() == 6, "six punted checks");
-
-// Run every check whose rule applies, appending to `out` in catalogue order.
-void run_all(
-    deck const& d, std::uint8_t major, std::span<deck_file const> files,
-    std::vector<diagnostic>& out
-);
 
 }  // namespace arcana::validation

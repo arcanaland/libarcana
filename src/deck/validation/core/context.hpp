@@ -3,15 +3,15 @@
 
 #pragma once
 
+#include <finding.hpp>
+
 #include <arcana/deck.hpp>
 #include <arcana/validation.hpp>
 
 #include <toml++/toml.hpp>
 
 #include <filesystem>
-#include <optional>
 #include <span>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -24,15 +24,6 @@ struct deck_file
     // Deck-root-relative.
     std::filesystem::path relative;
     std::filesystem::path absolute;
-};
-
-// What a check reports.
-struct finding
-{
-    std::string message;
-    std::optional<std::string> card;
-    std::optional<std::filesystem::path> path;
-    std::optional<std::string> key;
 };
 
 struct deck_facts;
@@ -57,17 +48,7 @@ struct check_context
 
     void report(finding what) const
     {
-        out.push_back(
-            diagnostic{
-                .level = r.default_level,
-                .code = r.code,
-                .message = std::move(what.message),
-                .card = std::move(what.card),
-                .path = std::move(what.path),
-                .key = std::move(what.key),
-                .spec = r.spec,
-            }
-        );
+        out.push_back(diagnostic_of(r, std::move(what)));
     }
 };
 

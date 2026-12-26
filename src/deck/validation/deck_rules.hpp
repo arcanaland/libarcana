@@ -1,29 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Adam Fidel
 // SPDX-License-Identifier: MIT
 
-// The diagnostic catalogue.
-//
-// Derived from the Tarot Deck Specification v2
+// The deck specification's validation rules.
 
-#include "catalogue.hpp"
+#pragma once
 
-#include "registry.hpp"
-#include "spec_pin.hpp"
+#include <arcana/validation.hpp>
 
-#include <algorithm>
 #include <array>
-#include <cstddef>
-#include <cstdint>
-#include <optional>
 #include <span>
-#include <string>
 #include <string_view>
-#include <tuple>
 
 namespace arcana::validation
-{
-
-namespace
 {
 
 [[nodiscard]] constexpr spec_section v1(std::string_view anchor) noexcept
@@ -36,8 +24,8 @@ namespace
     return {.schema_major = 2, .anchor = anchor};
 }
 
-// Sorted ascending by (spec, code)
-constexpr std::array catalogue{
+// Sorted ascending by code
+inline constexpr std::array deck_rules{
     rule{
         .code = "ansi-outside-image-root",
         .default_level = severity::info,
@@ -1484,171 +1472,7 @@ constexpr std::array catalogue{
     },
 };
 
-using rule_key = std::tuple<specification, std::string_view>;
-
-[[nodiscard]] constexpr rule_key key_of_rule(rule const& r) noexcept
-{
-    return {r.spec, r.code};
-}
-
-// needed for std::lower_bound
-static_assert(
-    std::ranges::is_sorted(catalogue, {}, key_of_rule),
-    "the catalogue must be sorted ascending by (spec, code)"
-);
-
-static_assert(
-    std::ranges::adjacent_find(catalogue, {}, key_of_rule) == catalogue.end(),
-    "a specification shouldn't have duplicate codes"
-);
-
-// What makes `pin_for`'s precondition hold: no rule cites a version
-// spec_pin.hpp carries no text for.
-static_assert(
-    std::ranges::all_of(
-        catalogue,
-        [](rule const& r)
-        {
-            return std::ranges::all_of(
-                r.citations(), [](spec_section const& s)
-                { return has_pin(s.spec, s.schema_major, s.schema_minor); }
-            );
-        }
-    ),
-    "a rule cites a version spec_pin.hpp does not pin"
-);
-
-static_assert(
-    std::ranges::none_of(
-        catalogue,
-        [](rule const& r)
-        {
-            return std::ranges::any_of(
-                r.cites,
-                [](spec_section const& s)
-                {
-                    auto const table = rule_table_for(s.spec, s.schema_minor);
-                    return table && s.schema_major == table->schema_major &&
-                           s.anchor == table->anchor;
-                }
-            );
-        }
-    ),
-    "cite the rule table by setting in_rules_table"
-);
-
-[[nodiscard]] consteval std::size_t rules_at_major_one()
-{
-    return std::count_if(
-        std::begin(catalogue), std::end(catalogue),
-        [](auto const& rule) { return rule.applies_to.min == 1; }
-    );
-}
-
-constexpr std::size_t known_v1_rules = 31;
-static_assert(
-    rules_at_major_one() == known_v1_rules,
-    "a rule changed major without the criterion being re-read"
-);
-
-consteval bool checks_cover_catalogue()
-{
-    if (checks.size() != catalogue.size())
-        return false;
-
-    for (std::size_t i = 0; i < catalogue.size(); ++i)
-        if (checks[i].code != catalogue[i].code)
-            return false;
-
-    return true;
-}
-
-static_assert(
-    checks_cover_catalogue(), "every rule needs a row in the dispatch table in catalogue order"
-);
-
-[[nodiscard]] std::optional<std::size_t> index_of(
-    specification spec, std::string_view code
-) noexcept
-{
-    rule_key const wanted{spec, code};
-    auto const found = std::ranges::lower_bound(catalogue, wanted, {}, key_of_rule);
-    if (found == catalogue.end() || key_of_rule(*found) != wanted)
-        return std::nullopt;
-
-    return static_cast<std::size_t>(found - catalogue.begin());
-}
-
-}  // namespace
-
-std::string_view revision_of(
-    specification spec, std::uint8_t schema_major, std::uint8_t schema_minor
-) noexcept
-{
-    if (!has_pin(spec, schema_major, schema_minor))
-        return {};
-
-    return pin_for(spec, schema_major, schema_minor).revision;
-}
-
-std::string url_of(spec_section section)
-{
-    if (!has_pin(section.spec, section.schema_major, section.schema_minor))
-        return {};
-
-    pinned_text const& pin = pin_for(section.spec, section.schema_major, section.schema_minor);
-
-    constexpr std::string_view blob = "/blob/";
-
-    std::string url;
-    url.reserve(
-        pin.repository.size() + blob.size() + pin.revision.size() + 1 + pin.file.size() + 1 +
-        section.anchor.size()
-    );
-
-    url.append(pin.repository);
-    url.append(blob);
-    url.append(pin.revision);
-    url.push_back('/');
-    url.append(pin.file);
-    url.push_back('#');
-    url.append(section.anchor);
-
-    return url;
-}
-
-std::span<spec_pin const> all_pins() noexcept
-{
-    return public_pins;
-}
-
-std::span<rule const> all_rules() noexcept
-{
-    return catalogue;
-}
-
-std::span<rule const> rules_of(specification spec) noexcept
-{
-    auto const run = std::ranges::equal_range(catalogue, spec, {}, &rule::spec);
-    return {run.begin(), run.end()};
-}
-
-rule const* lookup(specification spec, std::string_view code) noexcept
-{
-    std::optional<std::size_t> const found = index_of(spec, code);
-    if (!found.has_value())
-        return nullptr;
-
-    return &catalogue[*found];
-}
-
-std::optional<rule_state> state_of_code(specification spec, std::string_view code) noexcept
-{
-    std::optional<std::size_t> const found = index_of(spec, code);
-    if (!found)
-        return std::nullopt;
-
-    return checks[*found].run.state;
-}
+// Whether each of deck_rules is implemented, in the same order
+[[nodiscard]] std::span<rule_state const> deck_rule_states() noexcept;
 
 }  // namespace arcana::validation

@@ -3,8 +3,6 @@
 
 #pragma once
 
-#include <arcana/deck.hpp>
-
 #include <array>
 #include <concepts>
 #include <cstddef>
@@ -18,6 +16,8 @@
 
 namespace arcana
 {
+
+class deck;
 
 // Which Arcana Land specification.
 enum class specification : std::uint8_t
