@@ -19,6 +19,14 @@
 namespace arcana
 {
 
+// Which Arcana Land specification something refers to.
+enum class specification : std::uint8_t
+{
+    deck,
+    esoterica,
+    spread,
+};
+
 // How much a validation finding matters.
 enum class severity : std::uint8_t
 {
@@ -31,7 +39,7 @@ enum class severity : std::uint8_t
 // What a validation check needs before it can run.
 enum class phase : std::uint8_t
 {
-    // The parsed deck.toml and names/*.toml suffice.
+    // The parsed TOML suffices.
     document,
 
     // The check must read the deck's tree.
@@ -41,7 +49,7 @@ enum class phase : std::uint8_t
     library,
 };
 
-// The range of declared `[deck].schema_version` majors a rule applies to.
+// A range of schema_version majors of one specification.
 struct schema_range
 {
     std::uint8_t min;
@@ -59,12 +67,41 @@ struct spec_section
 
     // slug of section heading without the leading #
     std::string_view anchor;
+
+    specification spec = specification::deck;
+    std::uint8_t schema_minor = 0;
 };
 
-// The v2 text's rule table
+// The deck specification's rule table
 inline constexpr spec_section rule_table_section{
     .schema_major = 2, .anchor = "104-validation-rules"
 };
+
+// The rule table of one specification for a given minor
+[[nodiscard]] constexpr std::optional<spec_section> rule_table_for(
+    specification spec, std::uint8_t minor = 0
+) noexcept
+{
+    switch (spec)
+    {
+        case specification::deck:
+        {
+            spec_section table = rule_table_section;
+            table.schema_minor = minor;
+            return table;
+        }
+        case specification::esoterica:
+        case specification::spread:
+            return spec_section{
+                .schema_major = 1,
+                .anchor = "114-validation-rules",
+                .spec = spec,
+                .schema_minor = minor,
+            };
+    }
+
+    return std::nullopt;
+}
 
 struct spec_citations
 {
@@ -113,7 +150,7 @@ struct rule
     // The severity a consumer gets
     severity default_level;
 
-    // One of: deck, ids, images, backs, cards, names, ansi, surrogate.
+    // The part of its specification this rule is about, e.g. "cards".
     std::string_view area;
 
     // document/filesystem/library
@@ -122,17 +159,24 @@ struct rule
     // Where the spec states this rule
     spec_citations cites;
 
-    // Whether the v2 text's rule table lists this rule.
+    // Whether the rule table of this rule's specification lists it.
     bool in_rules_table;
 
     // Static non-interpolated explanation of rule
     std::string_view explanation;
 
-    // The declared schema_version majors this rule is judged against.
+    // The majors of its specification this rule is judged against.
     schema_range applies_to;
 
     // A new check (excluded from the default set)
     bool experimental;
+
+    // Codes are unique only within one specification.
+    specification spec = specification::deck;
+
+    // The minor of `applies_to.min` that added this rule. It does not limit
+    // which declared versions the rule judges.
+    std::uint8_t since_minor = 0;
 
     // Every section this rule cites
     [[nodiscard]] constexpr spec_citations citations() const noexcept
@@ -141,7 +185,8 @@ struct rule
             return cites;
 
         spec_citations all = cites;
-        all.entries[all.count++] = rule_table_section;
+        if (auto const table = rule_table_for(spec, since_minor))
+            all.entries[all.count++] = *table;
 
         return all;
     }
@@ -160,24 +205,51 @@ enum class rule_state : std::uint8_t
     deferred,
 };
 
-// The rules catalogue sorted ascending by code.
+// Every specification's rules, sorted ascending by (spec, code).
 [[nodiscard]] std::span<rule const> rules() noexcept;
 
+// One specification's rules, sorted ascending by code.
+[[nodiscard]] std::span<rule const> rules(specification spec) noexcept;
+
 // The rule with this code, or nullptr where no rule carries it.
-[[nodiscard]] rule const* find_rule(std::string_view code) noexcept;
+[[nodiscard]] rule const* find_rule(specification spec, std::string_view code) noexcept;
 
 // Whether this rule is implemented
-[[nodiscard]] std::optional<rule_state> state_of(std::string_view code) noexcept;
+[[nodiscard]] std::optional<rule_state> state_of(
+    specification spec, std::string_view code
+) noexcept;
 
-// The commit of arcanaland/specifications this major's citations were read
-// against, or empty for a major the catalogue carries no text for.
-[[nodiscard]] std::string_view spec_revision(std::uint8_t schema_major) noexcept;
+// The commit of arcanaland/specifications for this version
+[[nodiscard]] std::string_view spec_revision(
+    specification spec, std::uint8_t schema_major, std::uint8_t schema_minor = 0
+) noexcept;
 
-// A URL resolving to the cited section, built from that major's pin. Empty
-// where the major has no pin.
+[[nodiscard,
+  deprecated("pass a specification first; this overload is removed in the next minor release")]]
+inline rule const* find_rule(std::string_view code) noexcept
+{
+    return find_rule(specification::deck, code);
+}
+
+[[nodiscard,
+  deprecated("pass a specification first; this overload is removed in the next minor release")]]
+inline std::optional<rule_state> state_of(std::string_view code) noexcept
+{
+    return state_of(specification::deck, code);
+}
+
+[[nodiscard,
+  deprecated("pass a specification first; this overload is removed in the next minor release")]]
+inline std::string_view spec_revision(std::uint8_t schema_major) noexcept
+{
+    return spec_revision(specification::deck, schema_major);
+}
+
+// A URL resolving to the cited section, built from the pin of that
+// specification and version. Empty where there is no pin.
 [[nodiscard]] std::string spec_url(spec_section section);
 
-// The specification text one schema major's citations were read against.
+// The text one specification version's citations were read against.
 struct spec_pin
 {
     std::uint8_t schema_major;
@@ -187,9 +259,12 @@ struct spec_pin
 
     // Its tag without the `deck/` prefix, such as `v1.0`; empty when untagged.
     std::string_view label;
+
+    specification spec = specification::deck;
+    std::uint8_t schema_minor = 0;
 };
 
-// Every pinned major, sorted ascending by schema_major.
+// Every pin, sorted ascending by (spec, schema_major, schema_minor).
 [[nodiscard]] std::span<spec_pin const> spec_pins() noexcept;
 
 // One finding about one deck.
@@ -212,6 +287,9 @@ struct diagnostic
     // A dotted deck.toml or name-file key path, e.g.
     // "card_backs.designs.classic.image".
     std::optional<std::string> key;
+
+    // The specification whose rule this finding came from.
+    specification spec = specification::deck;
 };
 
 // Judge a deck against the catalogue.
