@@ -2,14 +2,15 @@
 # SPDX-License-Identifier: MIT
 
 # The layers under src/, and which layers each may use. A target's layer is the
-# first directory below src/. Each layer's public headers sit under their own root,
+# first two directories below src/ if they name one, else the first. Each layer's public headers sit under their own root,
 # include/<layer>/, so including one without linking its layer does not compile.
-set(ARCANA_LAYERS base deck esoterica validation)
+set(ARCANA_LAYERS base validation deck deck/validation esoterica)
 
 set(ARCANA_LAYER_base_USES base)
+set(ARCANA_LAYER_validation_USES base validation)
 set(ARCANA_LAYER_deck_USES base deck)
+set(ARCANA_LAYER_deck/validation_USES base validation deck deck/validation)
 set(ARCANA_LAYER_esoterica_USES base esoterica)
-set(ARCANA_LAYER_validation_USES base deck validation)
 
 # arcana_current_layer(<var>)
 #
@@ -17,7 +18,10 @@ set(ARCANA_LAYER_validation_USES base deck validation)
 function(arcana_current_layer out)
     cmake_path(RELATIVE_PATH CMAKE_CURRENT_SOURCE_DIR
         BASE_DIRECTORY ${PROJECT_SOURCE_DIR}/src OUTPUT_VARIABLE path)
-    string(REGEX REPLACE "/.*" "" layer "${path}")
+    string(REGEX MATCH "^[^/]+/[^/]+" layer "${path}")
+    if(NOT layer IN_LIST ARCANA_LAYERS)
+        string(REGEX REPLACE "/.*" "" layer "${path}")
+    endif()
 
     if(NOT layer IN_LIST ARCANA_LAYERS)
         message(FATAL_ERROR

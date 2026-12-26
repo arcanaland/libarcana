@@ -34,7 +34,7 @@ namespace
 
 using strings = std::vector<std::string>;
 
-// Loads a commentary of `body` beneath a [meta] the caller may add keys to
+// Create a book with a given body and meta
 commentary load_text(std::string_view body, std::string_view meta = "")
 {
     temp_dir const dir;

@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: MIT
 
 add_subdirectory(base)
+add_subdirectory(validation)
 add_subdirectory(deck)
 add_subdirectory(esoterica)
-add_subdirectory(validation)
 
 add_library(arcana)
 add_library(arcana::arcana ALIAS arcana)
@@ -77,7 +77,8 @@ arcana_link_internal(
         arcana-esoterica-registry
         arcana-esoterica-model
         arcana-esoterica-loader
-        arcana-validation-core
+        arcana-validation
+        arcana-deck-validation-core
         arcana-check-ansi
         arcana-check-backs
         arcana-check-cards
@@ -86,7 +87,7 @@ arcana_link_internal(
         arcana-check-images
         arcana-check-names
         arcana-check-surrogate
-        arcana-validation
+        arcana-deck-validation
 )
 
 # BUILD_INTERFACE so we keep toml++ out of the exports

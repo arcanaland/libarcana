@@ -2,10 +2,8 @@
 # SPDX-License-Identifier: MIT
 
 arcana_add_internal_library(
-    validation-core
-    BASE_DIRS ${PROJECT_SOURCE_DIR}/include/validation ${CMAKE_CURRENT_SOURCE_DIR}
+    deck-validation-core
     HEADERS
-        ${PROJECT_SOURCE_DIR}/include/validation/arcana/validation.hpp
         assets.hpp
         context.hpp
         facts.hpp
@@ -20,12 +18,12 @@ arcana_add_internal_library(
         tree.cpp
 )
 
-arcana_link_internal(arcana-validation-core PUBLIC arcana-model)
-target_link_libraries(arcana-validation-core PUBLIC tomlplusplus::tomlplusplus)
-target_compile_definitions(arcana-validation-core PUBLIC TOML_EXCEPTIONS=0)
+arcana_link_internal(arcana-deck-validation-core PUBLIC arcana-model arcana-validation)
+target_link_libraries(arcana-deck-validation-core PUBLIC tomlplusplus::tomlplusplus)
+target_compile_definitions(arcana-deck-validation-core PUBLIC TOML_EXCEPTIONS=0)
 
 arcana_link_internal(
-    arcana-validation-core
+    arcana-deck-validation-core
     PRIVATE
         arcana-text
         arcana-identifiers
