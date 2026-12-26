@@ -5,7 +5,7 @@
 
 #include "manifest.hpp"
 
-#include <deck_state.hpp>
+#include <deck_impl.hpp>
 #include <toml_file.hpp>
 #include <utf8_path.hpp>
 
@@ -52,7 +52,7 @@ std::expected<std::shared_ptr<deck_document const>, error> load_deck_document(
     return document;
 }
 
-std::string deck_state::source_toml() const
+std::string deck_impl::source_toml() const
 {
     if (!document)
         return {};

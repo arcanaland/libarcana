@@ -3,7 +3,7 @@
 
 #include "reader.hpp"
 
-#include <deck_state.hpp>
+#include <deck_impl.hpp>
 #include <discovery.hpp>
 #include <ordering.hpp>
 #include <standard_cards.hpp>
@@ -85,7 +85,7 @@ deck_reader::deck_reader(
     deck_.document = document_;
 }
 
-deck_state deck_reader::build() &&
+deck_impl deck_reader::build() &&
 {
     // parse toml mainly
     parse_metadata();

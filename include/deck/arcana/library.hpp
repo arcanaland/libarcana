@@ -138,7 +138,7 @@ class deck_library
         std::filesystem::path const& deck_directory
     ) const;
 
-    std::shared_ptr<detail::library_snapshot const> state_;
+    std::shared_ptr<detail::library_snapshot const> snapshot_;
     std::vector<std::shared_ptr<detail::library_snapshot const>> retired_;
     std::shared_ptr<detail::deck_cache> cache_;
 };

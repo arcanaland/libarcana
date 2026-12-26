@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <deck_state.hpp>
+#include <deck_impl.hpp>
 #include <discovery.hpp>
 #include <document.hpp>
 #include <names.hpp>
@@ -35,7 +35,7 @@ class deck_reader
     );
 
     // Runs every parse func and moves out the finished state
-    [[nodiscard]] deck_state build() &&;
+    [[nodiscard]] deck_impl build() &&;
 
   private:
     // --- deck.toml sections ---------------------------------------------------
@@ -109,7 +109,7 @@ class deck_reader
     // Folded major arcana name -> the position the deck shows it at
     std::unordered_map<std::string, int> remapped_positions_;
 
-    deck_state deck_;
+    deck_impl deck_;
 };
 
 // Read a 1.0 document into the normalized deck model
