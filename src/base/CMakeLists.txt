@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
+add_subdirectory(version)
 add_subdirectory(error)
 add_subdirectory(sharing_terms)
 add_subdirectory(text)

@@ -1,10 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Adam Fidel
 # SPDX-License-Identifier: MIT
 
-# Before the subdirectories: arcana-surrogate names the generated header too
-configure_file(${PROJECT_SOURCE_DIR}/include/arcana/version.hpp.in
-               ${PROJECT_BINARY_DIR}/generated/include/arcana/version.hpp @ONLY)
-
 add_subdirectory(base)
 add_subdirectory(deck)
 add_subdirectory(esoterica)
@@ -47,6 +43,7 @@ target_compile_features(arcana PUBLIC cxx_std_26)
 arcana_link_internal(
     arcana
     PRIVATE
+        arcana-version
         arcana-error
         arcana-sharing_terms
         arcana-identifiers
