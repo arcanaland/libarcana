@@ -21,6 +21,7 @@ using arcana::spec_pins;
 using arcana::spec_revision;
 using arcana::spec_section;
 using arcana::spec_url;
+using arcana::specification;
 
 using arcana_test::heading;
 using arcana_test::headings_of;
@@ -168,9 +169,9 @@ TEST_CASE("a citation builds a URL into its major's pinned revision", "[spec]")
 
 TEST_CASE("each major is pinned to the revision the build fetched", "[spec]")
 {
-    CHECK(spec_revision(1) == SPECIFICATION_V1_TAG);
-    CHECK(spec_revision(2) == SPECIFICATION_V2_TAG);
-    CHECK(spec_revision(3).empty());
+    CHECK(spec_revision(specification::deck, 1) == SPECIFICATION_V1_TAG);
+    CHECK(spec_revision(specification::deck, 2) == SPECIFICATION_V2_TAG);
+    CHECK(spec_revision(specification::deck, 3).empty());
 }
 
 TEST_CASE("the pins are majors one and two, ascending, agreeing with spec_revision", "[spec]")
@@ -184,8 +185,39 @@ TEST_CASE("the pins are majors one and two, ascending, agreeing with spec_revisi
     for (spec_pin const& pin : pins)
     {
         INFO("schema major " << static_cast<int>(pin.schema_major));
-        CHECK(pin.revision == spec_revision(pin.schema_major));
+        CHECK(pin.revision == spec_revision(pin.spec, pin.schema_major, pin.schema_minor));
     }
+}
+
+TEST_CASE("every pin is a deck text at minor zero", "[spec]")
+{
+    for (spec_pin const& pin : spec_pins())
+    {
+        CHECK(pin.spec == specification::deck);
+        CHECK(pin.schema_minor == 0);
+    }
+}
+
+TEST_CASE("a specification or minor without a pin has no revision", "[spec]")
+{
+    CHECK(spec_revision(specification::esoterica, 1).empty());
+    CHECK(spec_revision(specification::spread, 1).empty());
+
+    CHECK(spec_revision(specification::deck, 2, 0) == spec_revision(specification::deck, 2));
+    CHECK(spec_revision(specification::deck, 2, 1).empty());
+}
+
+TEST_CASE("a citation of a text without a pin has no URL", "[spec]")
+{
+    CHECK(spec_url(spec_section{1, "x", specification::esoterica}).empty());
+    CHECK(spec_url(spec_section{1, "x", specification::spread}).empty());
+
+    constexpr std::string_view anchor = "104-validation-rules";
+    CHECK(spec_url(spec_section{2, anchor, specification::deck, 1}).empty());
+    CHECK(
+        spec_url(spec_section{2, anchor, specification::deck, 0}) ==
+        spec_url(spec_section{2, anchor})
+    );
 }
 
 // v1's tag is lightweight and v2's is annotated.
