@@ -65,6 +65,7 @@ struct check_context
                 .card = std::move(what.card),
                 .path = std::move(what.path),
                 .key = std::move(what.key),
+                .spec = r.spec,
             }
         );
     }

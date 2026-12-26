@@ -158,6 +158,53 @@ def test_spec_pins_lists_each_pinned_major_with_its_label() -> None:
         assert len(pin.revision) == 40
 
 
+def test_spec_lookups_default_to_the_deck_specification() -> None:
+    code = "bad-cards-table-key"
+
+    found = at.find_rule(code, spec=at.specification.deck)
+    assert found is not None
+    assert found.code == code
+    assert at.state_of(code, spec=at.specification.deck) == at.state_of(code)
+    assert at.spec_revision(2, spec=at.specification.deck, schema_minor=0) == at.spec_revision(2)
+    assert at.spec_revision(2, schema_minor=1) == ""
+
+
+def test_rules_can_be_limited_to_one_specification() -> None:
+    every = [r.code for r in at.rules()]
+
+    assert [r.code for r in at.rules(spec=None)] == every
+    assert [r.code for r in at.rules(at.specification.deck)] == every
+
+
+@pytest.mark.parametrize("spec", [at.specification.esoterica, at.specification.spread])
+def test_an_unpinned_specification_has_no_rules_or_text(spec: at.specification) -> None:
+    assert at.rules(spec) == []
+    assert at.find_rule("bad-cards-table-key", spec=spec) is None
+    assert at.state_of("bad-cards-table-key", spec=spec) is None
+    assert at.spec_revision(1, spec=spec) == ""
+
+
+def test_everything_is_a_deck_text_at_minor_zero(fixtures_dir: Path) -> None:
+    for r in at.rules():
+        assert (r.spec, r.since_minor) == (at.specification.deck, 0)
+        for s in r.citations():
+            assert (s.spec, s.schema_minor) == (at.specification.deck, 0)
+
+    for pin in at.spec_pins():
+        assert (pin.spec, pin.schema_minor) == (at.specification.deck, 0)
+
+    found = validate_fixture(fixtures_dir, "validation/ids/card-references-error")
+    assert found
+    assert all(d.spec == at.specification.deck for d in found)
+
+
+def test_a_pin_repr_names_the_specification_and_version() -> None:
+    assert [repr(p) for p in at.spec_pins()] == [
+        "<spec_pin deck 1.0 v1.0>",
+        "<spec_pin deck 2.0 v2.0-rc.2>",
+    ]
+
+
 def test_catalogue_types_are_read_only(fixtures_dir: Path) -> None:
     for cls in (at.diagnostic, at.rule, at.schema_range, at.spec_pin, at.spec_section):
         with pytest.raises(TypeError):

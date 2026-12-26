@@ -239,14 +239,17 @@ TEST_CASE("a rank list that is wrong or ambiguous is reported", "[validation][ca
 
 TEST_CASE("the duplicate rank check needs no tree", "[validation][cards]")
 {
-    auto const* rule = arcana::find_rule("duplicate-rank-in-ranks");
+    auto const* rule = arcana::find_rule(arcana::specification::deck, "duplicate-rank-in-ranks");
 
     REQUIRE(rule != nullptr);
 
     // Finding a repeated key in a list requires no tree at all. Its sibling
     // genuinely does need one and stays where it is.
     CHECK(rule->needs == arcana::phase::document);
-    CHECK(arcana::find_rule("rank-without-image")->needs == arcana::phase::filesystem);
+    CHECK(
+        arcana::find_rule(arcana::specification::deck, "rank-without-image")->needs ==
+        arcana::phase::filesystem
+    );
 }
 
 TEST_CASE("two major arcana claiming one position are reported", "[validation][cards]")

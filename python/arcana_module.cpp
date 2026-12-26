@@ -55,6 +55,20 @@ T unwrap(std::expected<T, error> result)
     return unwrap_or_raise(deck_error_type, std::move(result));
 }
 
+std::string_view specification_name(specification spec)
+{
+    switch (spec)
+    {
+        case specification::deck:
+            return "deck";
+        case specification::esoterica:
+            return "esoterica";
+        case specification::spread:
+            return "spread";
+    }
+    return "unknown";
+}
+
 std::string_view severity_name(severity level)
 {
     switch (level)
@@ -193,6 +207,11 @@ NB_MODULE(_core, m)  // NOLINT
         .value("publisher", name_source::publisher)
         .value("packager", name_source::packager)
         .value("other", name_source::other);
+
+    nb::enum_<specification>(m, "specification")
+        .value("deck", specification::deck)
+        .value("esoterica", specification::esoterica)
+        .value("spread", specification::spread);
 
     nb::enum_<severity>(m, "severity", nb::is_arithmetic())
         .value("pedantic", severity::pedantic)
@@ -871,7 +890,9 @@ NB_MODULE(_core, m)  // NOLINT
 
     nb::class_<spec_section>(m, "spec_section")
         .def_ro("schema_major", &spec_section::schema_major)
-        .def_ro("anchor", &spec_section::anchor);
+        .def_ro("anchor", &spec_section::anchor)
+        .def_ro("spec", &spec_section::spec)
+        .def_ro("schema_minor", &spec_section::schema_minor);
 
     nb::class_<schema_range>(m, "schema_range")
         .def_ro("min", &schema_range::min)
@@ -886,9 +907,17 @@ NB_MODULE(_core, m)  // NOLINT
         .def_ro("schema_major", &spec_pin::schema_major)
         .def_ro("revision", &spec_pin::revision)
         .def_ro("label", &spec_pin::label)
+        .def_ro("spec", &spec_pin::spec)
+        .def_ro("schema_minor", &spec_pin::schema_minor)
         .def(
-            "__repr__", [](spec_pin const& self)
-            { return std::format("<spec_pin {} {}>", self.schema_major, self.label); }
+            "__repr__",
+            [](spec_pin const& self)
+            {
+                return std::format(
+                    "<spec_pin {} {}.{} {}>", specification_name(self.spec), self.schema_major,
+                    self.schema_minor, self.label
+                );
+            }
         );
 
     nb::class_<rule>(m, "rule")
@@ -899,6 +928,8 @@ NB_MODULE(_core, m)  // NOLINT
         .def_ro("explanation", &rule::explanation)
         .def_ro("applies_to", &rule::applies_to)
         .def_ro("experimental", &rule::experimental)
+        .def_ro("spec", &rule::spec)
+        .def_ro("since_minor", &rule::since_minor)
         .def(
             "citations",
             [](rule const& self)
@@ -919,6 +950,7 @@ NB_MODULE(_core, m)  // NOLINT
         .def_ro("card", &diagnostic::card)
         .def_ro("path", &diagnostic::path)
         .def_ro("key", &diagnostic::key)
+        .def_ro("spec", &diagnostic::spec)
         .def(
             "__repr__",
             [](diagnostic const& self)
@@ -934,23 +966,30 @@ NB_MODULE(_core, m)  // NOLINT
 
     m.def(
         "rules",
-        []
+        [](std::optional<specification> spec)
         {
             std::vector<rule const*> all;
-            for (auto const& one : rules())
+            for (auto const& one : spec ? rules(*spec) : rules())
                 all.push_back(&one);
             return all;
         },
-        nb::rv_policy::reference
+        nb::arg("spec") = nb::none(), nb::rv_policy::reference
     );
     m.def(
-        "find_rule", &find_rule, nb::arg("code"), nb::rv_policy::reference,
-        nb::sig("def find_rule(code: str) -> rule | None")
+        "find_rule",
+        [](std::string_view code, specification spec) { return find_rule(spec, code); },
+        nb::arg("code"), nb::arg("spec") = specification::deck, nb::rv_policy::reference,
+        nb::sig("def find_rule(code: str, spec: specification = specification.deck) -> rule | None")
     );
-    m.def("state_of", &state_of, nb::arg("code"));
     m.def(
-        "spec_revision", [](std::uint8_t schema_major)
-        { return std::string{spec_revision(schema_major)}; }, nb::arg("schema_major")
+        "state_of", [](std::string_view code, specification spec) { return state_of(spec, code); },
+        nb::arg("code"), nb::arg("spec") = specification::deck
+    );
+    m.def(
+        "spec_revision",
+        [](std::uint8_t schema_major, specification spec, std::uint8_t schema_minor)
+        { return std::string{spec_revision(spec, schema_major, schema_minor)}; },
+        nb::arg("schema_major"), nb::arg("spec") = specification::deck, nb::arg("schema_minor") = 0
     );
     m.def("spec_url", &spec_url, nb::arg("section"));
     m.def(

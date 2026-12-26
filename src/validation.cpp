@@ -30,19 +30,26 @@ std::span<rule const> rules() noexcept
     return validation::all_rules();
 }
 
-rule const* find_rule(std::string_view code) noexcept
+std::span<rule const> rules(specification spec) noexcept
 {
-    return validation::lookup(code);
+    return validation::rules_of(spec);
 }
 
-std::optional<rule_state> state_of(std::string_view code) noexcept
+rule const* find_rule(specification spec, std::string_view code) noexcept
 {
-    return validation::state_of_code(code);
+    return validation::lookup(spec, code);
 }
 
-std::string_view spec_revision(std::uint8_t schema_major) noexcept
+std::optional<rule_state> state_of(specification spec, std::string_view code) noexcept
 {
-    return validation::revision_of(schema_major);
+    return validation::state_of_code(spec, code);
+}
+
+std::string_view spec_revision(
+    specification spec, std::uint8_t schema_major, std::uint8_t schema_minor
+) noexcept
+{
+    return validation::revision_of(spec, schema_major, schema_minor);
 }
 
 std::string spec_url(spec_section section)
@@ -64,13 +71,15 @@ std::vector<diagnostic> validate(deck const& d)
     std::vector<diagnostic> found;
     validation::run_all(d, major, files, found);
 
-    // Ascending by (code, card, path, key)
+    // Ascending by (spec, code, card, path, key, message)
     std::ranges::sort(
         found,
         [](diagnostic const& left, diagnostic const& right)
         {
-            return std::tie(left.code, left.card, left.path, left.key, left.message) <
-                   std::tie(right.code, right.card, right.path, right.key, right.message);
+            return std::tie(left.spec, left.code, left.card, left.path, left.key, left.message) <
+                   std::tie(
+                       right.spec, right.code, right.card, right.path, right.key, right.message
+                   );
         }
     );
 

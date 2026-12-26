@@ -19,6 +19,6 @@ void arcana::fuzz::deck(std::span<std::byte const> input)
         return;
 
     for (auto const& found : validate(*loaded))
-        if (find_rule(found.code) == nullptr)
+        if (find_rule(found.spec, found.code) == nullptr)
             std::abort();
 }

@@ -112,7 +112,7 @@ TEST_CASE("find_rule is a bijection over the catalogue", "[validation]")
 {
     for (auto const& r : rules())
     {
-        auto const* found = find_rule(r.code);
+        auto const* found = find_rule(specification::deck, r.code);
         REQUIRE(found != nullptr);
         CHECK(found == &r);
     }
@@ -120,8 +120,8 @@ TEST_CASE("find_rule is a bijection over the catalogue", "[validation]")
 
 TEST_CASE("find_rule rejects a code the catalogue does not carry", "[validation]")
 {
-    CHECK(find_rule("no-such-rule-exists") == nullptr);
-    CHECK(find_rule("") == nullptr);
+    CHECK(find_rule(specification::deck, "no-such-rule-exists") == nullptr);
+    CHECK(find_rule(specification::deck, "") == nullptr);
 }
 
 TEST_CASE("every rule has an implementation state", "[validation]")
@@ -129,15 +129,106 @@ TEST_CASE("every rule has an implementation state", "[validation]")
     for (auto const& r : rules())
     {
         INFO("rule: " << r.code);
-        CHECK(state_of(r.code).has_value());
+        CHECK(state_of(specification::deck, r.code).has_value());
     }
 }
 
 TEST_CASE("state_of rejects a code the catalogue does not carry", "[validation]")
 {
-    CHECK_FALSE(state_of("no-such-rule-exists").has_value());
-    CHECK_FALSE(state_of("").has_value());
+    CHECK_FALSE(state_of(specification::deck, "no-such-rule-exists").has_value());
+    CHECK_FALSE(state_of(specification::deck, "").has_value());
 }
+
+TEST_CASE("every rule belongs to the deck specification", "[validation]")
+{
+    for (auto const& r : rules())
+    {
+        INFO("rule: " << r.code);
+        CHECK(r.spec == specification::deck);
+        CHECK(r.since_minor == 0);
+    }
+}
+
+TEST_CASE("rules of one specification are its run of the catalogue", "[validation]")
+{
+    auto const all = rules();
+    auto const deck_rules = rules(specification::deck);
+
+    CHECK(deck_rules.data() == all.data());
+    CHECK(deck_rules.size() == all.size());
+
+    CHECK(rules(specification::esoterica).empty());
+    CHECK(rules(specification::spread).empty());
+}
+
+TEST_CASE("a deck code names no rule of another specification", "[validation]")
+{
+    auto const code = rules(specification::deck).front().code;
+
+    for (auto const spec : {specification::esoterica, specification::spread})
+    {
+        CHECK(find_rule(spec, code) == nullptr);
+        CHECK_FALSE(state_of(spec, code).has_value());
+    }
+}
+
+TEST_CASE("a rule in a rule table has a table to cite", "[validation]")
+{
+    for (auto const& r : rules())
+    {
+        if (!r.in_rules_table)
+            continue;
+
+        INFO("rule: " << r.code);
+        CHECK(rule_table_for(r.spec).has_value());
+    }
+}
+
+TEST_CASE("rule_table_for names each specification's table", "[validation]")
+{
+    constexpr auto deck_table = rule_table_for(specification::deck);
+    STATIC_REQUIRE(deck_table.has_value());
+    STATIC_REQUIRE(deck_table->schema_major == rule_table_section.schema_major);
+    STATIC_REQUIRE(deck_table->anchor == rule_table_section.anchor);
+    STATIC_REQUIRE(deck_table->spec == specification::deck);
+    STATIC_REQUIRE(deck_table->schema_minor == 0);
+
+    STATIC_REQUIRE(rule_table_for(specification::deck, 1)->schema_minor == 1);
+
+    for (auto const spec : {specification::esoterica, specification::spread})
+    {
+        auto const table = rule_table_for(spec, 1);
+        REQUIRE(table.has_value());
+        CHECK(table->schema_major == 1);
+        CHECK(table->schema_minor == 1);
+        CHECK(table->anchor == "114-validation-rules");
+        CHECK(table->spec == spec);
+    }
+}
+
+TEST_CASE("a rule cites the table of the minor that added it", "[validation]")
+{
+    rule later = *find_rule(specification::deck, "bad-cards-table-key");
+    later.since_minor = 1;
+
+    auto const cited = later.citations();
+    REQUIRE(cited.size() == later.cites.size() + 1);
+    CHECK(cited.entries[cited.size() - 1].anchor == rule_table_section.anchor);
+    CHECK(cited.entries[cited.size() - 1].schema_minor == 1);
+}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+TEST_CASE("the deprecated lookups forward to the deck specification", "[validation]")
+{
+    auto const code = rules().front().code;
+
+    CHECK(find_rule(code) == find_rule(specification::deck, code));
+    CHECK(state_of(code) == state_of(specification::deck, code));
+    CHECK(spec_revision(2) == spec_revision(specification::deck, 2));
+    CHECK_FALSE(spec_revision(2).empty());
+}
+#pragma GCC diagnostic pop
 
 TEST_CASE("every rule is fully populated", "[validation]")
 {
@@ -395,7 +486,7 @@ TEST_CASE("the three coverage lists partition the catalogue", "[validation][cove
     for (auto const code : covered)
     {
         INFO("code: " << code);
-        CHECK(find_rule(code) != nullptr);
+        CHECK(find_rule(specification::deck, code) != nullptr);
     }
 
     CHECK(covered.size() + not_yet_covered.size() + deferred.size() == rules().size());
@@ -407,7 +498,7 @@ TEST_CASE("state_of agrees with the coverage lists", "[validation][coverage]")
     {
         INFO("rule: " << r.code);
 
-        auto const state = state_of(r.code);
+        auto const state = state_of(specification::deck, r.code);
         REQUIRE(state.has_value());
 
         if (contains(deferred, r.code))
@@ -425,7 +516,7 @@ TEST_CASE("every code a fixture fires is a checked rule", "[validation][coverage
         for (auto const code : codes_of(validate_fixture(name)))
         {
             INFO("fixture: " << name << ", code: " << code);
-            CHECK(state_of(code) == rule_state::checked);
+            CHECK(state_of(specification::deck, code) == rule_state::checked);
         }
 }
 
@@ -451,12 +542,22 @@ TEST_CASE("validate on a deck with no root on disk reads nothing from a tree", "
     {
         INFO("code: " << one.code);
 
-        rule const* r = find_rule(one.code);
+        rule const* r = find_rule(one.spec, one.code);
         REQUIRE(r != nullptr);
 
         CHECK(r->needs == phase::document);
         CHECK_FALSE(one.path.has_value());
     }
+}
+
+TEST_CASE("validate reports only deck findings", "[validation]")
+{
+    for (auto const& name : validation_fixtures)
+        for (auto const& one : validate_fixture(name))
+        {
+            INFO("fixture: " << name << ", code: " << one.code);
+            CHECK(one.spec == specification::deck);
+        }
 }
 
 TEST_CASE("validate is deterministic", "[validation]")
@@ -472,7 +573,7 @@ TEST_CASE("validate never runs a rule that needs a whole library", "[validation]
         for (auto const code : codes_of(validate_fixture(name)))
         {
             INFO("code: " << code);
-            REQUIRE(find_rule(code) != nullptr);
-            CHECK(find_rule(code)->needs != phase::library);
+            REQUIRE(find_rule(specification::deck, code) != nullptr);
+            CHECK(find_rule(specification::deck, code)->needs != phase::library);
         }
 }
