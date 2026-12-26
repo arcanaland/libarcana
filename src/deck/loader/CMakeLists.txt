@@ -7,9 +7,9 @@ add_subdirectory(v2)
 
 arcana_add_internal_library(
     loader
-    BASE_DIRS ${PROJECT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}
+    BASE_DIRS ${PROJECT_SOURCE_DIR}/include/deck ${CMAKE_CURRENT_SOURCE_DIR}
     HEADERS
-        ${PROJECT_SOURCE_DIR}/include/arcana/loader.hpp
+        ${PROJECT_SOURCE_DIR}/include/deck/arcana/loader.hpp
         summary.hpp
     SOURCES
         loader.cpp

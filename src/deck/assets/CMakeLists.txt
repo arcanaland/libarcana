@@ -3,8 +3,8 @@
 
 arcana_add_internal_library(
     assets
-    BASE_DIRS ${PROJECT_SOURCE_DIR}/include
-    HEADERS ${PROJECT_SOURCE_DIR}/include/arcana/assets.hpp
+    BASE_DIRS ${PROJECT_SOURCE_DIR}/include/deck
+    HEADERS ${PROJECT_SOURCE_DIR}/include/deck/arcana/assets.hpp
     SOURCES writer.cpp
 )
 

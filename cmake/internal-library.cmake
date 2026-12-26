@@ -9,8 +9,8 @@ include(${CMAKE_CURRENT_LIST_DIR}/layers.cmake)
 # (either OBJECT or INTERFACE based on if you pass SOURCES or not)
 #
 # Every BASE_DIRS entry becomes an include root, so a target whose headers are
-# rooted in two places (a public one under include/ and an internal one beside
-# its sources) names both rather than gaining a second target.
+# rooted in two places (a public one under include/<layer>/ and an internal one
+# beside its sources) names both rather than gaining a second target.
 function(arcana_add_internal_library name)
     cmake_parse_arguments(ARG "" "" "BASE_DIRS;HEADERS;SOURCES" ${ARGN})
 
@@ -41,7 +41,6 @@ function(arcana_add_internal_library name)
 
     arcana_current_layer(layer)
     set_target_properties(arcana-${name} PROPERTIES ARCANA_LAYER ${layer})
-    arcana_record_public_headers(${layer} ${ARG_HEADERS})
 
     target_compile_features(arcana-${name} ${scope} cxx_std_26)
 

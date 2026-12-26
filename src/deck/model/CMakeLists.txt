@@ -3,11 +3,11 @@
 
 arcana_add_internal_library(
     model
-    BASE_DIRS ${PROJECT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}
+    BASE_DIRS ${PROJECT_SOURCE_DIR}/include/deck ${CMAKE_CURRENT_SOURCE_DIR}
     HEADERS
-        ${PROJECT_SOURCE_DIR}/include/arcana/card.hpp
-        ${PROJECT_SOURCE_DIR}/include/arcana/deck.hpp
-        ${PROJECT_SOURCE_DIR}/include/arcana/surrogate.hpp
+        ${PROJECT_SOURCE_DIR}/include/deck/arcana/card.hpp
+        ${PROJECT_SOURCE_DIR}/include/deck/arcana/deck.hpp
+        ${PROJECT_SOURCE_DIR}/include/deck/arcana/surrogate.hpp
         deck_state.hpp
         image_selection.hpp
     SOURCES

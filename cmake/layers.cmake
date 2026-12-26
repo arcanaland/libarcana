@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 
 # The layers under src/, and which layers each may use. A target's layer is the
-# first directory below src/. A public header's is that of the target owning it.
+# first directory below src/. Each layer's public headers sit under their own root,
+# include/<layer>/, so including one without linking its layer does not compile.
 set(ARCANA_LAYERS base deck esoterica validation)
 
 set(ARCANA_LAYER_base_USES base)
@@ -45,36 +46,4 @@ function(arcana_check_layer_edge target lib)
         message(FATAL_ERROR
             "${target} (${from}) may not link ${lib} (${to}); see cmake/layers.cmake")
     endif()
-endfunction()
-
-# arcana_record_public_headers(<layer> <header>...)
-#
-# Remembers which layer owns each public header among <header>...
-function(arcana_record_public_headers layer)
-    foreach(header IN LISTS ARGN)
-        foreach(root IN ITEMS ${PROJECT_SOURCE_DIR}/include
-                              ${PROJECT_BINARY_DIR}/generated/include)
-            cmake_path(IS_PREFIX root "${header}" NORMALIZE is_public)
-            if(is_public)
-                cmake_path(RELATIVE_PATH header BASE_DIRECTORY ${root} OUTPUT_VARIABLE name)
-                set_property(GLOBAL APPEND PROPERTY ARCANA_PUBLIC_HEADERS "header ${layer} ${name}")
-            endif()
-        endforeach()
-    endforeach()
-endfunction()
-
-# arcana_write_layers(<file>)
-#
-# Writes the table for the include test: "uses <layer> <layer>" and
-# "header <layer> <name>", one per line.
-function(arcana_write_layers file)
-    get_property(lines GLOBAL PROPERTY ARCANA_PUBLIC_HEADERS)
-    foreach(layer IN LISTS ARCANA_LAYERS)
-        foreach(used IN LISTS ARCANA_LAYER_${layer}_USES)
-            list(APPEND lines "uses ${layer} ${used}")
-        endforeach()
-    endforeach()
-
-    list(JOIN lines "\n" text)
-    file(CONFIGURE OUTPUT ${file} CONTENT "${text}\n" @ONLY)
 endfunction()

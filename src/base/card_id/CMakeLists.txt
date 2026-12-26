@@ -3,8 +3,8 @@
 
 arcana_add_internal_library(
     card_id
-    BASE_DIRS ${PROJECT_SOURCE_DIR}/include
-    HEADERS ${PROJECT_SOURCE_DIR}/include/arcana/card_id.hpp
+    BASE_DIRS ${PROJECT_SOURCE_DIR}/include/base
+    HEADERS ${PROJECT_SOURCE_DIR}/include/base/arcana/card_id.hpp
     SOURCES card_id.cpp
 )
 

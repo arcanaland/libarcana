@@ -14,25 +14,28 @@ target_sources(
     PUBLIC
         FILE_SET HEADERS
         BASE_DIRS
-            ${PROJECT_SOURCE_DIR}/include
+            ${PROJECT_SOURCE_DIR}/include/base
+            ${PROJECT_SOURCE_DIR}/include/deck
+            ${PROJECT_SOURCE_DIR}/include/esoterica
+            ${PROJECT_SOURCE_DIR}/include/validation
             ${PROJECT_BINARY_DIR}/generated/include
         FILES
             ${PROJECT_BINARY_DIR}/generated/include/arcana/version.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/error.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/paths.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/card.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/card_id.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/color.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/sharing_terms.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/surrogate.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/assets.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/deck.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/loader.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/library.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/validation.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/esoterica/commentary.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/esoterica/loader.hpp
-            ${PROJECT_SOURCE_DIR}/include/arcana/esoterica/registry.hpp
+            ${PROJECT_SOURCE_DIR}/include/base/arcana/error.hpp
+            ${PROJECT_SOURCE_DIR}/include/base/arcana/paths.hpp
+            ${PROJECT_SOURCE_DIR}/include/deck/arcana/card.hpp
+            ${PROJECT_SOURCE_DIR}/include/base/arcana/card_id.hpp
+            ${PROJECT_SOURCE_DIR}/include/base/arcana/color.hpp
+            ${PROJECT_SOURCE_DIR}/include/base/arcana/sharing_terms.hpp
+            ${PROJECT_SOURCE_DIR}/include/deck/arcana/surrogate.hpp
+            ${PROJECT_SOURCE_DIR}/include/deck/arcana/assets.hpp
+            ${PROJECT_SOURCE_DIR}/include/deck/arcana/deck.hpp
+            ${PROJECT_SOURCE_DIR}/include/deck/arcana/loader.hpp
+            ${PROJECT_SOURCE_DIR}/include/deck/arcana/library.hpp
+            ${PROJECT_SOURCE_DIR}/include/validation/arcana/validation.hpp
+            ${PROJECT_SOURCE_DIR}/include/esoterica/arcana/esoterica/commentary.hpp
+            ${PROJECT_SOURCE_DIR}/include/esoterica/arcana/esoterica/loader.hpp
+            ${PROJECT_SOURCE_DIR}/include/esoterica/arcana/esoterica/registry.hpp
     PRIVATE
         version.cpp
         validation.cpp

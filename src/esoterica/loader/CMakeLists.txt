@@ -3,9 +3,9 @@
 
 arcana_add_internal_library(
     esoterica-loader
-    BASE_DIRS ${PROJECT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}
+    BASE_DIRS ${PROJECT_SOURCE_DIR}/include/esoterica ${CMAKE_CURRENT_SOURCE_DIR}
     HEADERS
-        ${PROJECT_SOURCE_DIR}/include/arcana/esoterica/loader.hpp
+        ${PROJECT_SOURCE_DIR}/include/esoterica/arcana/esoterica/loader.hpp
         commentary_reader.hpp
     SOURCES commentary_reader.cpp
 )

@@ -3,9 +3,9 @@
 
 arcana_add_internal_library(
     validation-core
-    BASE_DIRS ${PROJECT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}
+    BASE_DIRS ${PROJECT_SOURCE_DIR}/include/validation ${CMAKE_CURRENT_SOURCE_DIR}
     HEADERS
-        ${PROJECT_SOURCE_DIR}/include/arcana/validation.hpp
+        ${PROJECT_SOURCE_DIR}/include/validation/arcana/validation.hpp
         assets.hpp
         context.hpp
         facts.hpp
