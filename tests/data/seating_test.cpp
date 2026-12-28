@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Adam Fidel
 // SPDX-License-Identifier: MIT
 
-#include <seating.hpp>
+#include <arcana/seating.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -10,9 +10,9 @@
 
 using arcana::card_id;
 using arcana::rank;
+using arcana::seat_card;
+using arcana::seating_outcome;
 using arcana::suit;
-using arcana::data::seat_card;
-using arcana::data::seating_outcome;
 
 namespace
 {
@@ -20,6 +20,7 @@ namespace
 constexpr std::string_view rws = "land.arcana/pattern/rider-waite-smith";
 constexpr std::string_view tdm = "land.arcana/pattern/tarot-de-marseille";
 constexpr std::string_view thoth = "land.arcana/pattern/thoth";
+constexpr std::string_view unknown = "example.cups/pattern/courtly";
 
 }  // namespace
 
@@ -52,9 +53,9 @@ TEST_CASE("patterns compare by string equality", "[seating]")
     CHECK(seated.outcome == seating_outcome::unknown_pair);
 }
 
-TEST_CASE("Rider-Waite-Smith and Marseille exchange 08 and 11 either way", "[seating]")
+TEST_CASE("Rider-Waite-Smith exchanges 08 and 11 with Marseille and Thoth", "[seating]")
 {
-    for (auto const& [source, deck] : {std::pair{rws, tdm}, {tdm, rws}})
+    for (auto const& [source, deck] : {std::pair{rws, tdm}, {tdm, rws}, {rws, thoth}, {thoth, rws}})
     {
         INFO(source << " -> " << deck);
 
@@ -65,6 +66,39 @@ TEST_CASE("Rider-Waite-Smith and Marseille exchange 08 and 11 either way", "[sea
         auto const eleven = seat_card(card_id::standard_major(11), source, deck);
         CHECK(eleven.outcome == seating_outcome::reseated);
         CHECK(eleven.at == card_id::standard_major(8));
+    }
+}
+
+TEST_CASE("Marseille and Thoth are a known pair that moves nothing", "[seating]")
+{
+    for (auto const& [source, deck] : {std::pair{tdm, thoth}, {thoth, tdm}})
+    {
+        INFO(source << " -> " << deck);
+
+        for (int number = 0; number <= arcana::max_canonical_major_arcana_number; ++number)
+        {
+            auto const major = card_id::standard_major(number);
+            auto const seated = seat_card(major, source, deck);
+            CHECK(seated.outcome == seating_outcome::reseated);
+            CHECK(seated.at == major);
+        }
+    }
+}
+
+TEST_CASE("swapping the patterns gives the inverse", "[seating]")
+{
+    for (auto const& from : {rws, tdm, thoth})
+    {
+        for (auto const& to : {rws, tdm, thoth})
+        {
+            INFO(from << " -> " << to);
+
+            for (int number = 0; number <= arcana::max_canonical_major_arcana_number; ++number)
+            {
+                auto const major = card_id::standard_major(number);
+                CHECK(seat_card(seat_card(major, from, to).at, to, from).at == major);
+            }
+        }
     }
 }
 
@@ -86,7 +120,7 @@ TEST_CASE("an unknown pair leaves the card in place and says so", "[seating]")
 {
     auto const strength = card_id::standard_major(8);
 
-    for (auto const& [source, deck] : {std::pair{rws, thoth}, {thoth, tdm}})
+    for (auto const& [source, deck] : {std::pair{rws, unknown}, {unknown, tdm}})
     {
         auto const seated = seat_card(strength, source, deck);
         CHECK(seated.outcome == seating_outcome::unknown_pair);
