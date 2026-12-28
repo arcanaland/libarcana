@@ -4,7 +4,7 @@
 cmake_minimum_required(VERSION 4.3)
 project(
     arcana
-    VERSION 0.6.1 # expect ABI breaking changes before 1.0
+    VERSION 0.6.2 # expect ABI breaking changes before 1.0
     LANGUAGES CXX
     COMPAT_VERSION 0.6.0
     SPDX_LICENSE "MIT"
