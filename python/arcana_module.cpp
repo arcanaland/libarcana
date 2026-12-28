@@ -11,6 +11,7 @@
 #include <arcana/library.hpp>
 #include <arcana/loader.hpp>
 #include <arcana/paths.hpp>
+#include <arcana/seating.hpp>
 #include <arcana/surrogate.hpp>
 #include <arcana/validation.hpp>
 #include <arcana/version.hpp>
@@ -158,6 +159,12 @@ NB_MODULE(_core, m)  // NOLINT
         .value("standard_minor", card_class::standard_minor)
         .value("custom_minor", card_class::custom_minor);
 
+    nb::enum_<seating_outcome>(m, "seating_outcome")
+        .value("undeclared", seating_outcome::undeclared)
+        .value("agree", seating_outcome::agree)
+        .value("reseated", seating_outcome::reseated)
+        .value("unknown_pair", seating_outcome::unknown_pair);
+
     nb::enum_<image_kind>(m, "image_kind")
         .value("scalable", image_kind::scalable)
         .value("raster", image_kind::raster)
@@ -296,6 +303,13 @@ NB_MODULE(_core, m)  // NOLINT
             "__repr__", [](card_reference const& self)
             { return "<card_reference " + self.to_canonical() + ">"; }
         );
+
+    nb::class_<seat>(m, "seat").def_ro("at", &seat::at).def_ro("outcome", &seat::outcome);
+
+    m.def(
+        "seat_card", &seat_card, nb::arg("id"), nb::arg("from_pattern"), nb::arg("to_pattern"),
+        "Where to seat a major arcana ID between patterns."
+    );
 
     nb::class_<rgb8>(m, "rgb8")
         .def(

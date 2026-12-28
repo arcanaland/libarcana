@@ -26,6 +26,7 @@ target_sources(
             ${PROJECT_SOURCE_DIR}/include/deck/arcana/card.hpp
             ${PROJECT_SOURCE_DIR}/include/base/arcana/card_id.hpp
             ${PROJECT_SOURCE_DIR}/include/base/arcana/color.hpp
+            ${PROJECT_SOURCE_DIR}/include/base/arcana/seating.hpp
             ${PROJECT_SOURCE_DIR}/include/base/arcana/sharing_terms.hpp
             ${PROJECT_SOURCE_DIR}/include/deck/arcana/surrogate.hpp
             ${PROJECT_SOURCE_DIR}/include/deck/arcana/assets.hpp

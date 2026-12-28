@@ -14,6 +14,12 @@ Release description
 ### Fixed
 -->
 
+## [Unreleased]
+
+### Added
+
+- New function `seat_card` which swaps majors between Rider-Waite-Smith, Marseille and Thoth.
+
 ## [0.6.1] - 2026-12-26
 
 ### Added

@@ -1,76 +1,76 @@
 // SPDX-FileCopyrightText: 2026 Adam Fidel
 // SPDX-License-Identifier: MIT
 
-#include "seating.hpp"
+#include <arcana/seating.hpp>
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <utility>
 
-namespace arcana::data
+namespace arcana
 {
 
 namespace
 {
 
-struct reseating
+// How a pattern differs from the Rider-Waite-Smith order
+struct pattern_seating
 {
-    std::string_view first;
-    std::string_view second;
+    std::string_view pattern;
 
-    // Standard major numbers exchanged between the two
-    std::array<std::pair<int, int>, 1> exchanges;
+    // The two standard major numbers it exchanges
+    // TODO: do we need swap minors too?
+    std::optional<std::pair<int, int>> exchange;
 };
 
-constexpr std::array known_pairs{
-    reseating{
-        .first = "land.arcana/pattern/rider-waite-smith",
-        .second = "land.arcana/pattern/tarot-de-marseille",
-        .exchanges = {{{8, 11}}},
+constexpr std::array known_patterns{
+    pattern_seating{
+        .pattern = "land.arcana/pattern/rider-waite-smith",
+        .exchange = std::nullopt,
+    },
+    pattern_seating{
+        .pattern = "land.arcana/pattern/tarot-de-marseille",
+        .exchange = {{8, 11}},
+    },
+    pattern_seating{
+        .pattern = "land.arcana/pattern/thoth",
+        .exchange = {{8, 11}},
     },
 };
 
-card_id reseat(reseating const& pair, card_id const& id)
+// Both to and from the Rider-Waite-Smith order, since an exchange is its own inverse
+card_id reseat(pattern_seating const& seating, card_id const& id)
 {
-    if (id.cls != card_class::standard_major)
+    if (!seating.exchange || id.cls != card_class::standard_major)
         return id;
 
-    for (auto const& [one, other] : pair.exchanges)
-    {
-        if (id.number == one)
-            return card_id::standard_major(other);
-        if (id.number == other)
-            return card_id::standard_major(one);
-    }
+    auto const [first, second] = *seating.exchange;
+    if (id.number == first)
+        return card_id::standard_major(second);
+    if (id.number == second)
+        return card_id::standard_major(first);
 
     return id;
 }
 
 }  // namespace
 
-seat seat_card(
-    card_id const& written_at, std::string_view source_pattern, std::string_view deck_pattern
-)
+seat seat_card(card_id const& id, std::string_view from_pattern, std::string_view to_pattern)
 {
-    if (source_pattern.empty() || deck_pattern.empty())
-        return {.at = written_at, .outcome = seating_outcome::undeclared};
+    if (from_pattern.empty() || to_pattern.empty())
+        return {.at = id, .outcome = seating_outcome::undeclared};
 
-    if (source_pattern == deck_pattern)
-        return {.at = written_at, .outcome = seating_outcome::agree};
+    if (from_pattern == to_pattern)
+        return {.at = id, .outcome = seating_outcome::agree};
 
-    auto const pair = std::ranges::find_if(
-        known_pairs,
-        [&](reseating const& known)
-        {
-            return (known.first == source_pattern && known.second == deck_pattern) ||
-                   (known.first == deck_pattern && known.second == source_pattern);
-        }
-    );
+    auto const source = std::ranges::find(known_patterns, from_pattern, &pattern_seating::pattern);
+    auto const target = std::ranges::find(known_patterns, to_pattern, &pattern_seating::pattern);
 
-    if (pair == known_pairs.end())
-        return {.at = written_at, .outcome = seating_outcome::unknown_pair};
+    if (source == known_patterns.end() || target == known_patterns.end())
+        return {.at = id, .outcome = seating_outcome::unknown_pair};
 
-    return {.at = reseat(*pair, written_at), .outcome = seating_outcome::reseated};
+    return {.at = reseat(*target, reseat(*source, id)), .outcome = seating_outcome::reseated};
 }
 
-}  // namespace arcana::data
+}  // namespace arcana

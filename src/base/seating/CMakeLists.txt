@@ -3,7 +3,8 @@
 
 arcana_add_internal_library(
     seating
-    HEADERS seating.hpp
+    BASE_DIRS ${PROJECT_SOURCE_DIR}/include/base
+    HEADERS ${PROJECT_SOURCE_DIR}/include/base/arcana/seating.hpp
     SOURCES seating.cpp
 )
 
